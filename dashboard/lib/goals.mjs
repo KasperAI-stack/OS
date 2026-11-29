@@ -124,7 +124,8 @@ export function goalProblems(data) {
   const { maal3, maal1, kpier } = lists(data);
   const out = [];
   const ids3 = new Set(maal3.map((g) => g.id)), ids1 = new Set(maal1.map((g) => g.id));
-  for (const g of maal1) if (!ids3.has(g.parent)) out.push("1-årsmålet „" + (g.title || g.id) + "“ hører ikke under et 3-årsmål, der findes");
+  // Et 1-årsmål kan stå alene; kun en kobling til et 3-årsmål, der ikke findes, er en fejl
+  for (const g of maal1) if (g.parent && !ids3.has(g.parent)) out.push("1-årsmålet „" + (g.title || g.id) + "“ peger på et 3-årsmål, der ikke findes");
   for (const p of (data.projects || []).filter(isRealProject)) {
     if (p.goal && !ids1.has(p.goal)) out.push("Projektet „" + (p.name || p.id) + "“ peger på et mål, der ikke findes (" + p.goal + ")");
   }

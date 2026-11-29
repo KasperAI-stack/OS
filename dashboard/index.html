@@ -3946,9 +3946,10 @@
     }).join("");
     var loose = goals1().filter(function (g) { return isCur(g) && !byId(goals3(), g.parent); });
     if (loose.length) {
-      html += '<section class="card grp g-slate"><div class="grp-hd"><span class="grp-mk" aria-hidden="true"></span><h2>Uden 3-årsmål</h2>' +
+      html += '<section class="card grp g-slate"><div class="grp-hd"><span class="grp-mk" aria-hidden="true"></span><h2>1-årsmål uden 3-årsmål</h2>' +
         '<span class="grp-n num">' + loose.length + "</span></div>" +
-        '<div class="pboxes">' + loose.map(function (g) { return goalCard(g, states); }).join("") + "</div></section>";
+        '<div class="pboxes">' + loose.map(function (g) { return goalCard(g, states); }).join("") +
+          '<button class="pbox-new sm" data-act="newgoal1" data-parent="" type="button"><span class="plus" aria-hidden="true">+</span>1-årsmål</button></div></section>';
     }
     var old = goals1().filter(function (g) { return !isCur(g); });
     if (old.length) {
@@ -4009,7 +4010,8 @@
       return '<button class="tvchip" data-act="goalfilter" data-v="' + f.id + '" aria-pressed="' + (f.id === filter.id) + '" type="button">' + f.label + ' <span class="num tvn">' + n + "</span></button>";
     }).join("") + "</div>";
     var head = '<section class="card" id="maal-tidslinje"><div class="card-hd"><h2>Vejen til målet</h2>' +
-      '<span class="hint">Projekterne står i den måned, de skal være færdige.</span></div>';
+      '<span class="hint">Projekterne står i den måned, de skal være færdige.</span>' +
+      '<button class="btn" data-act="newgoal1" type="button">+ 1-årsmål</button></div>';
     if (!goals.length) {
       return head + '<div class="empty"><p>Ingen aktuelle 1-årsmål. Hvor skal virksomheden være om et år?</p>' +
         '<p><button class="btn primary" data-act="goalsall" type="button">Skriv 1-årsmålet</button></p></div></section>';
@@ -4183,7 +4185,6 @@
   }
 
   function editGoal1(id, preset) {
-    if (!id && !goals3().length) { editGoal3(null); flash("Skriv først det 3-årsmål, 1-årsmålet skal høre under."); return; }
     var isNew = !id;
     var g = isNew ? Object.assign({ title: "", parent: (preset && preset.parent) || (goals3()[0] || {}).id, maalepunkt: "" }, GL.defaultPeriod(TODAY_ISO)) : byId(goals1(), id);
     if (!g) return;
@@ -4197,7 +4198,7 @@
         field("Skal være nået", '<input id="f-gdato" type="date" value="' + esc(per.dato) + '">', "normalt 12 måneder frem") +
       "</div>" +
       '<div class="fgrid">' +
-        field("Hører under", '<select id="f-gparent">' + opts(goals3().map(function (x) { return { v: x.id, t: x.title }; }), g.parent) + "</select>", "3-årsmålet") +
+        field("Hører under", '<select id="f-gparent">' + opts([{ v: "", t: "Intet 3-årsmål" }].concat(goals3().map(function (x) { return { v: x.id, t: x.title }; })), g.parent || "") + "</select>", "valgfri: det 3-årsmål, det her år er et skridt mod") +
       "</div>" +
       field("Målepunkt", '<input id="f-gmeasure" type="text" value="' + esc(g.maalepunkt) + '" maxlength="160" placeholder="fx 50 betalende kunder 31. december">',
             "valgfri: hvordan ved du, at målet er nået?") +
@@ -4208,7 +4209,6 @@
         if (!isMonth(fra)) return ["f-gfra", "Vælg den måned, tidslinjen starter."];
         if (!isDate(dato)) return ["f-gdato", "Vælg datoen, målet skal være nået."];
         if (dato.slice(0, 7) < fra) return ["f-gdato", "Målet skal være nået efter starten."];
-        if (!byId(goals3(), parent)) return ["f-gparent", "Vælg det 3-årsmål, 1-årsmålet hører under."];
         ensureGoals();
         var o = isNew ? { id: slug("m1-" + title, allGoalIds()) } : g;
         o.title = title; o.fra = fra; o.dato = dato; o.aar = Number(dato.slice(0, 4)); o.parent = parent; o.maalepunkt = val("f-gmeasure");
@@ -4339,22 +4339,33 @@
     function del(list, o, label) {
       return '<button class="icon-btn" data-gadel="' + list + '" data-id="' + esc(o.id) + '" type="button" aria-label="Slet ' + esc(label) + '" title="Slet">' + icon("x") + "</button>";
     }
+    // To afsnit: 3-årsmål og 1-årsmål. Et 1-årsmål kan stå alene; "Hører under" er valgfri.
+    function parentSel(g) {
+      return '<select data-ga="m1" data-id="' + esc(g.id) + '" data-f="parent" aria-label="Hører under 3-årsmål">' +
+        '<option value="">Intet 3-årsmål</option>' + d.m3.map(function (g3) {
+          return '<option value="' + esc(g3.id) + '"' + (g3.id === g.parent ? " selected" : "") + ">" + esc(g3.title || "(nyt 3-årsmål)") + "</option>";
+        }).join("") + "</select>";
+    }
     function body() {
       var h = '<p class="hint mb-3">Ret, tilføj og slet. Intet gemmes, før du trykker Gem.</p>' +
-        '<section class="ga-sec"><h4>3-årsmål og de aktuelle 1-årsmål</h4>';
+        '<section class="ga-sec"><h4>3-årsmål</h4><p class="hint mb-3">Hvor skal virksomheden være om tre år?</p>';
       d.m3.forEach(function (g3) {
         h += '<div class="ga-row ga-3">' + icon("flag") +
-          inp("m3", g3, "title", 'type="text" maxlength="120" aria-label="3-årsmål" placeholder="Hvor vil du være om tre år?"') +
+          inp("m3", g3, "title", 'type="text" maxlength="120" aria-label="3-årsmål" placeholder="fx Dobbelt så mange gæster som i dag"') +
           inp("m3", g3, "til", 'type="number" min="2000" max="2100" step="1" aria-label="Nås senest, år" placeholder="År"') + del("m3", g3, g3.title || "3-årsmålet") + "</div>";
-        d.m1.filter(function (g) { return g.parent === g3.id && GL.isCurrentGoal(g, TODAY_ISO); }).forEach(function (g) {
-          h += '<div class="ga-row ga-1"><span class="ga-pipe" aria-hidden="true"></span>' +
-            inp("m1", g, "title", 'type="text" maxlength="120" aria-label="1-årsmål under ' + esc(g3.title) + '" placeholder="1-årsmål"') +
-            inp("m1", g, "maalepunkt", 'type="text" maxlength="160" aria-label="Målepunkt" placeholder="Målepunkt (valgfri)"') +
-            inp("m1", g, "dato", 'type="date" aria-label="Skal være nået" title="Skal være nået"') + del("m1", g, g.title || "1-årsmålet") + "</div>";
-        });
-        h += '<button class="sf-inline ga-add1" data-gaadd="m1" data-parent="' + esc(g3.id) + '" type="button">+ 1-årsmål (12 måneder frem)</button>';
       });
       h += '<p><button class="btn" data-gaadd="m3" type="button">+ 3-årsmål</button></p></section>' +
+        '<section class="ga-sec"><h4>1-årsmål</h4><p class="hint mb-3">Hvor skal virksomheden være om et år? Projekterne lægges ind over de næste 12 måneder for at nå det.</p>';
+      var cur = d.m1.filter(function (g) { return GL.isCurrentGoal(g, TODAY_ISO); });
+      if (cur.length) h += '<div class="ga-row ga-1 ga-head" aria-hidden="true"><span>Mål</span><span>Målepunkt</span><span>Hører under</span><span>Skal være nået</span><span></span></div>';
+      cur.forEach(function (g) {
+        h += '<div class="ga-row ga-1">' +
+          inp("m1", g, "title", 'type="text" maxlength="120" aria-label="1-årsmål" placeholder="fx 60 % af bookingerne laves online"') +
+          inp("m1", g, "maalepunkt", 'type="text" maxlength="160" aria-label="Målepunkt" placeholder="Målepunkt (valgfri)"') +
+          parentSel(g) +
+          inp("m1", g, "dato", 'type="date" aria-label="Skal være nået" title="Skal være nået"') + del("m1", g, g.title || "1-årsmålet") + "</div>";
+      });
+      h += '<p><button class="btn" data-gaadd="m1" type="button">+ 1-årsmål</button></p></section>' +
         '<section class="ga-sec"><h4>KPI\'er</h4>' +
         (d.k.length ? '<div class="ga-row ga-k ga-head" aria-hidden="true"><span>Navn</span><span>Enhed</span><span>Mål pr. måned</span><span>Boks</span><span></span></div>' : "");
       d.k.forEach(function (k) {
@@ -4381,7 +4392,8 @@
       ["m3", "m1", "k"].forEach(function (l) {
         d[l] = d[l].filter(function (x) { return !(fresh[x.id] && !String(x[l === "k" ? "name" : "title"] || "").trim()); });
       });
-      d.m1 = d.m1.filter(function (g) { return d.m3.some(function (x) { return x.id === g.parent; }) || !fresh[g.id]; });
+      // Et 1-årsmål, hvis 3-årsmål er slettet, står videre uden 3-årsmål
+      d.m1.forEach(function (g) { if (g.parent && !d.m3.some(function (x) { return x.id === g.parent; })) g.parent = ""; });
       paint();   // så det, man ser, er det, der bliver tjekket
       var noText = d.m3.concat(d.m1).filter(function (x) { return !String(x.title || "").trim(); })[0];
       if (noText) return "Et mål mangler en tekst. Skriv den, eller slet rækken.";
@@ -4398,6 +4410,14 @@
       return null;
     });
     dlg.classList.add("wide");
+    // Et 3-årsmåls navn følger med i 1-årsmålenes "Hører under", mens man skriver
+    dlg.querySelector("#ga-body").addEventListener("input", function (e) {
+      var el = e.target;
+      if (el.getAttribute("data-ga") !== "m3" || el.getAttribute("data-f") !== "title") return;
+      Array.prototype.forEach.call(dlg.querySelectorAll('select[data-f="parent"] option'), function (o) {
+        if (o.value === el.getAttribute("data-id")) o.textContent = el.value.trim() || "(nyt 3-årsmål)";
+      });
+    });
     dlg.querySelector("#ga-body").addEventListener("click", function (e) {
       var add = e.target.closest("[data-gaadd]"), rm = e.target.closest("[data-gadel]");
       if (!add && !rm) return;
@@ -4405,23 +4425,17 @@
       if (add) {
         var l = add.getAttribute("data-gaadd"), o;
         if (l === "m3") o = { id: slug("m3-nyt", ids()), title: "", til: year + 3 };
-        else if (l === "m1") o = Object.assign({ id: slug("m1-nyt", ids()), title: "", parent: add.getAttribute("data-parent"), maalepunkt: "" }, GL.defaultPeriod(TODAY_ISO));
+        // Et nyt 1-årsmål hører som udgangspunkt under det eneste 3-årsmål, hvis der kun er ét
+        else if (l === "m1") o = Object.assign({ id: slug("m1-nyt", ids()), title: "", parent: d.m3.length === 1 ? d.m3[0].id : "", maalepunkt: "" }, GL.defaultPeriod(TODAY_ISO));
         else o = { id: slug("kpi-ny", ids()), name: "", enhed: "", retning: "op", samles: "sum", top: true, maal: {}, faktisk: {} };
         fresh[o.id] = true;
-        if (l === "m1") {
-          // Lige efter de andre 1-årsmål under samme 3-årsmål, så rækkefølgen følger det, man ser
-          var at = -1;
-          d.m1.forEach(function (g, i) { if (g.parent === o.parent) at = i; });
-          if (at < 0) d.m1.push(o); else d.m1.splice(at + 1, 0, o);
-        } else d[l].push(o);
+        d[l].push(o);
         paint(o.id);
         return;
       }
       var list = rm.getAttribute("data-gadel"), id = rm.getAttribute("data-id"), x = find(list, id);
       var err = "";
-      if (list === "m3" && d.m1.some(function (g) { return g.parent === id; })) {
-        err = "„" + (x.title || "3-årsmålet") + "“ har 1-årsmål. Slet dem først (også dem i andre år).";
-      } else if (list === "m1" && DATA.projects.some(function (p) { return p.goal === id; })) {
+      if (list === "m1" && DATA.projects.some(function (p) { return p.goal === id; })) {
         err = "Projekter hjælper „" + (x.title || "1-årsmålet") + "“. Flyt dem til et andet mål først.";
       }
       if (err) { dlg.querySelector("#d-err").textContent = err; return; }

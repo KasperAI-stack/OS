@@ -875,10 +875,7 @@ dialog { color: var(--ink); }
 .ga-3 { grid-template-columns: 20px minmax(0, 1fr) 6rem 36px; margin-top: var(--s-3); }
 .ga-3 > .i { color: var(--s-gang-fg); }
 .ga-3 input[data-f="title"] { font-weight: 600; }
-.ga-1 { grid-template-columns: 20px minmax(0, 1.2fr) minmax(0, 1fr) 9.5rem 36px; }
-.ga-pipe { justify-self: center; width: 10px; height: 100%; min-height: 36px; border-left: 2px solid var(--border-strong); border-bottom: 2px solid var(--border-strong);
-           border-bottom-left-radius: 8px; transform: translate(4px, -50%); }
-.ga-add1 { margin: 0 0 var(--s-2) 28px; }
+.ga-1 { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 11rem 9.5rem 36px; }
 .ga-k { grid-template-columns: minmax(0, 1.4fr) 6rem 8rem 44px 36px; }
 .ga-k .gcal { justify-content: center; }
 .ga-head { font-size: var(--fs-small); color: var(--muted); margin-bottom: 4px; }
@@ -1042,9 +1039,10 @@ dialog { color: var(--ink); }
 }
 
 @media (max-width: 640px) {
-  .ga-1 { grid-template-columns: 20px minmax(0, 1fr) 36px; }
-  .ga-1 input[data-f="maalepunkt"] { grid-column: 2; grid-row: 2; }
-  .ga-1 input[data-f="dato"] { grid-column: 2; grid-row: 3; }
+  .ga-1 { grid-template-columns: minmax(0, 1fr) 36px; margin-bottom: var(--s-4); }
+  .ga-1 > :not(.icon-btn) { grid-column: 1; }
+  .ga-1 > .icon-btn { grid-column: 2; grid-row: 1; }
+  .ga-1.ga-head { display: none; }
   .ga-3 { grid-template-columns: 20px minmax(0, 1fr) 4.5rem 36px; }
   .ga-k { grid-template-columns: minmax(0, 1fr) 5.5rem 36px 36px; }
   .ga-k input[data-f="enhed"] { grid-column: 1; grid-row: 2; }

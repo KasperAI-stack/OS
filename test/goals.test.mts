@@ -59,7 +59,7 @@ test("spænd: start og deadline, ellers opgaverne", () => {
 
 test("tjek: mål, der ikke findes, og projekter uden mål", () => {
   const data = {
-    maal3: [{ id: "v", title: "V" }], maal1: [{ id: "g1", title: "G", parent: "v" }, { id: "g2", title: "Løs", parent: "x" }],
+    maal3: [{ id: "v", title: "V" }], maal1: [{ id: "g1", title: "G", parent: "v" }, { id: "g2", title: "Forkert", parent: "x" }, { id: "g3", title: "Alene", parent: "" }],
     kpier: [{ id: "k", name: "K", goal: "nej", faktisk: { "2027-13": 1 } }],
     projects: [P({ goal: "findes-ikke" }), { id: "drift", kind: "drift" }], tasks: [{ id: "a1", project: "adhoc", goal: "g1" }]
   };
