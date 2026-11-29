@@ -18,7 +18,7 @@
 import { Hono } from "hono";
 import { HttpError } from "./api.mts";
 import {
-  addComment, createTask, getForecast, getTask, guard, hasScope, listProjects, listRoutines, listTasks,
+  addComment, createTask, getForecast, getTask, guard, hasScope, listGoals, listProjects, listRoutines, listTasks,
   PRIORITIES, STATUSES, updateTask, type E
 } from "./ext.mts";
 import type { Scope } from "./tokens.mts";
@@ -79,9 +79,18 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "list_projects", title: "List projekter", scope: "read", annotations: { title: "List projekter", ...read },
-    description: "Projekter med antal åbne og færdige tasks. \"Uden projekt\" (kind adhoc) er til løse opgaver.",
+    description: "Projekter med antal åbne og færdige tasks. \"Uden projekt\" (kind adhoc) er til løse opgaver. " +
+      "Rigtige projekter har også goal (1-årsmålets id) eller goal_none (hvorfor det laves uden mål), deadline, deadline_first og status " +
+      "(Nået, I gang, Udskudt, I risiko, Ikke nået, Ikke startet, Droppet).",
     inputSchema: obj(),
     run: async (_a, { store }) => ({ projects: await listProjects(store) })
+  },
+  {
+    name: "list_goals", title: "List mål", scope: "read", annotations: { title: "List mål", ...read },
+    description: "Mål: 3-årsmål (maal3), 1-årsmål (maal1) med deres projekter, status pr. projekt og KPI'er år til dato, " +
+      "alle KPI'er med mål og faktiske tal pr. måned, og projekter uden mål (withoutGoal). Kan kun ændres i appen.",
+    inputSchema: obj(),
+    run: async (_a, { store }) => listGoals(store)
   },
   {
     name: "list_routines", title: "List rutiner", scope: "read", annotations: { title: "List rutiner", ...read },

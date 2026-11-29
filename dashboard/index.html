@@ -115,6 +115,7 @@
     search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',
     inbox:  '<path d="M3.5 13.5l2.6-7.2A2 2 0 0 1 8 5h8a2 2 0 0 1 1.9 1.3l2.6 7.2V18a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18z"/><path d="M3.5 13.5h4.5l1.5 2.5h5l1.5-2.5h4.5"/>',
     folder: '<path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h3.6l2 2h7.4a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+    flag:   '<path d="M5.5 21V4"/><path d="M5.5 4.5h11l-2.5 4 2.5 4h-11"/>',
     repeat: '<path d="M17 3.5l3 3-3 3"/><path d="M4 11.5v-1a4 4 0 0 1 4-4h12"/><path d="M7 20.5l-3-3 3-3"/><path d="M20 12.5v1a4 4 0 0 1-4 4H4"/>',
     clock:  '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     logout: '<path d="M14.5 4.5h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-3"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h9"/>',
@@ -275,6 +276,7 @@
       navBtn('data-act="kapacitet"', active === "kapacitet",
              nico("gauge", '<span class="dot ' + tone + '" title="' + (tone === "crit" ? "Overbooket" : tone === "warn" ? "På kanten" : "Plads tilbage") + '"></span>'),
              "Kapacitet", count(red, plural(red, "rød alarm", "røde alarmer"), true)) +
+      navBtn('data-act="gohash" data-h="maal"', active === "maal", nico("flag"), "Mål") +
       navBtn('data-act="gohash" data-h="kalender"', active === "kalender", nico("cal"), "Kalender") +
       navBtn('data-act="otto"', active === "otto", nico("otto"), "Assistenten") +
       navBtn('data-act="indbakke"', active === "indbakke", nico("inbox"), "Indbakke", count(nInbox, plural(nInbox, "nyt forslag", "nye forslag")));
@@ -721,13 +723,19 @@
     sprints:  { key: function (x) { return x && x.project + "|" + x.month; }, label: function (x) { return "Sprint " + x.month + " (" + x.project + ")"; } },
     tasks:    { key: function (x) { return x && x.id; },                     label: function (x) { return "Opgave „" + (x.title || x.id) + "“"; } },
     uger:     { key: function (x) { return x && x.uge; },                    label: function (x) { return weekLabel(x.uge); } },
-    rutiner:  { key: function (x) { return x && x.id; },                     label: function (x) { return "Rutine „" + (x.name || x.id) + "“"; } }
+    rutiner:  { key: function (x) { return x && x.id; },                     label: function (x) { return "Rutine „" + (x.name || x.id) + "“"; } },
+    maal3:    { key: function (x) { return x && x.id; },                     label: function (x) { return "3-årsmål „" + (x.title || x.id) + "“"; } },
+    maal1:    { key: function (x) { return x && x.id; },                     label: function (x) { return "1-årsmål „" + (x.title || x.id) + "“"; } },
+    kpier:    { key: function (x) { return x && x.id; },                     label: function (x) { return "KPI „" + (x.name || x.id) + "“"; } }
   };
   var MERGE_OBJS = { meta: "Data", kapacitet: "Indstillinger", epics: "Epics" };
   var FIELD_NAMES = { title: "titel", status: "status", hours: "timer", due: "deadline", owner: "ejer", note: "note",
     sprint: "sprint", start: "start", end: "slut", epic: "epic", project: "projekt", name: "navn", tagline: "beskrivelse",
     goal: "mål", kind: "type", contract: "arbejdsuge", meetings: "faste møder", admin: "mail & admin", other: "fravær",
-    ceiling: "loft", adhoc: "ad hoc", drift: "drift", projekt: "projekter" };
+    ceiling: "loft", adhoc: "ad hoc", drift: "drift", projekt: "projekter",
+    deadline: "deadline", goal_none: "grund til at lave det uden mål", outcome: "udfald", aar: "år", parent: "3-årsmål",
+    maalepunkt: "målepunkt", til: "år", hvorfor: "hvorfor", standard: "mål pr. måned", maal: "afvigende mål", faktisk: "faktiske tal",
+    retning: "retning", samles: "år til dato", enhed: "enhed" };
 
   function mergeFields(b, l, r, where, conflicts, theirs) {
     b = b || {}; l = l || {}; r = r || {};
@@ -1044,7 +1052,7 @@
         '<button class="btn" data-act="draftdiscard" type="button">Kassér</button></p></div>';
   }
 
-  function markDirty() { dirty = true; saveDraft(); route(); autoSave(); }
+  function markDirty() { dirty = true; if (GL) GL.stampProjects(DATA, TODAY_ISO); saveDraft(); route(); autoSave(); }
 
   window.addEventListener("beforeunload", function (e) {
     if (dirty) { e.preventDefault(); e.returnValue = ""; }
@@ -1077,6 +1085,7 @@
   // onSave/onDelete giver null, en fejltekst eller [felt-id, fejltekst]. Fejlen står i dialogen
   // ved knapperne og markerer feltet (aria-invalid). Sletning sker med det samme og kan fortrydes.
   function openDialog(title, body, onSave, onDelete, deletedLabel) {
+    dlg.classList.remove("wide");   // kun "Rediger mål" er bred; den sætter klassen selv
     dlg.innerHTML =
       '<form method="dialog" novalidate><h3>' + esc(title) + "</h3>" + body +
       '<p class="ferr" id="d-err" role="alert"></p>' +
@@ -1170,6 +1179,9 @@
         }), t.project) + "</select>", t.routine ? "fra rutinen „" + esc((routineById(t.routine) || {}).name || t.routine) + "“" : "") +
         field("Sprint", '<select id="f-sprint">' + opts(sprintList, t.sprint) + "</select>") +
       "</div>" +
+      // M19: opgaver i et projekt arver projektets mål; løse opgaver kan få deres eget
+      '<div id="f-tgoalbox"' + ((projById(t.project) || {}).kind === "adhoc" ? "" : " hidden") + ">" +
+        field("Mål", goalSelect("f-tgoal", t.goal || "", [{ v: "", t: "— intet mål —" }]), "valgfri: hvilket 1-årsmål opgaven hjælper") + "</div>" +
       '<div class="fgrid">' +
         field("Starter", '<input id="f-start" type="month" value="' + esc(t.start) + '">') +
         field("Slutter", '<input id="f-end" type="month" value="' + esc(t.end) + '">') +
@@ -1210,6 +1222,8 @@
         if (rem === "") delete o.remaining; else o.remaining = Math.max(0, num(rem));
         var pr = val("f-priority");
         if (pr && pr !== "normal") o.priority = pr; else delete o.priority;
+        var tg = val("f-tgoal");
+        if (tg && (projById(o.project) || {}).kind === "adhoc") o.goal = tg; else delete o.goal;
         if (isNew) {
           o.id = slug(o.project.slice(0, 5) + "-" + title, DATA.tasks.map(function (x) { return x.id; }));
           if (preset.source) o.source = preset.source;   // fx { type: "gmail", id, url } fra Indbakken
@@ -1226,6 +1240,7 @@
     // Skifter man projekt, skal sprintlisten følge med
     var ps = dlg.querySelector("#f-project");
     if (ps) ps.onchange = function () {
+      dlg.querySelector("#f-tgoalbox").hidden = (projById(ps.value) || {}).kind !== "adhoc";
       var list = [{ v: "", t: "— ingen sprint —" }].concat(
         DATA.sprints.filter(function (s) { return s.project === ps.value; })
           .sort(function (a, b) { return mi(a.month) - mi(b.month); })
@@ -1234,15 +1249,36 @@
     };
   }
 
-  function editProject(id) {
+  function editProject(id, preset) {
     var isNew = !id;
-    var p = isNew ? { id: "", name: "", tagline: "" }
+    var p = isNew ? { id: "", name: "", tagline: "", goal: (preset && preset.goal) || "" }
                   : DATA.projects.filter(function (x) { return x.id === id; })[0];
     if (!p) return;
     var n = isNew ? 0 : tasksOf(p.id).length;
 
+    // M19: et rigtigt projekt skal hjælpe et 1-årsmål, eller have en grund til at blive lavet alligevel
+    var goalCur = p.goal ? p.goal : (String(p.goal_none || "").trim() ? "__none" : "");
+    var noGoals = !goals1().some(function (g) { return GL.isCurrentGoal(g, TODAY_ISO); });
+    var goalBox = '<div id="f-goalbox"' + (isNew || p.kind === "projekt" || !p.kind ? "" : " hidden") + ">" +
+      field("Hvilket mål hjælper projektet?", goalSelect("f-goal", goalCur, [{ v: "", t: "— vælg et 1-årsmål —" }], [{ v: "__none", t: "Bidrager ikke til et mål" }]),
+            noGoals ? "" : "alle projekter skal hjælpe et af dine 1-årsmål") +
+      (noGoals ? '<p class="fhint mb-3">Du har ingen 1-årsmål endnu. <button class="sf-inline" data-act="goalsfirst" type="button">Skriv dine mål først</button> ' +
+                 "eller vælg „Bidrager ikke til et mål“.</p>" : "") +
+      '<div id="f-whybox"' + (goalCur === "__none" ? "" : " hidden") + ">" +
+        field("Hvorfor skal det laves alligevel?", '<textarea id="f-why" rows="2" maxlength="300">' + esc(p.goal_none) + "</textarea>",
+              "fx lovkrav, en aftale med en kunde eller vedligehold, der ikke kan vente") + "</div>" +
+      '<div class="fgrid">' +
+        field("Start", '<input id="f-pstart" type="date" value="' + esc(p.start) + '">', "valgfri: ellers den første opgave") +
+        field("Deadline", '<input id="f-deadline" type="date" value="' + esc(p.deadline) + '">',
+              p.deadline_first && p.deadline_first !== p.deadline ? "første deadline var " + esc(fmtDate(p.deadline_first)) : "bruges til nået, udskudt og ikke nået") +
+      "</div>" +
+      (isNew ? "" : field("Udfald", '<select id="f-outcome">' + opts([{ v: "", t: "Følger opgaverne" }, { v: "droppet", t: "Droppet: projektet laves ikke" }], p.outcome === "droppet" ? "droppet" : "") + "</select>",
+              "nået, i gang og ikke nået regnes ud fra opgaverne og deadlinen")) +
+      "</div>";
+
     openDialog(isNew ? "Nyt projekt" : "Rediger projekt",
       field("Navn", '<input id="f-name" type="text" value="' + esc(p.name) + '" maxlength="60">') +
+      goalBox +
       field("Type", '<select id="f-kind">' + opts(KINDS.map(function (k) {
               return { v: k.key, t: k.label + " — " + k.hint };
             }), KINDMAP[p.kind] ? p.kind : "projekt") + "</select>",
@@ -1255,12 +1291,22 @@
       function () {
         var name = val("f-name");
         if (!name) return ["f-name", "Projektet skal have et navn."];
-        if (isNew) {
-          var np = { id: slug(name, DATA.projects.map(function (x) { return x.id; })),
-                     name: name, kind: val("f-kind"), tagline: val("f-tag"), color: val("f-color") };
-          DATA.projects.push(np);
-          CURRENT = np.id;
-        } else { p.name = name; p.kind = val("f-kind"); p.tagline = val("f-tag"); p.color = val("f-color"); }
+        var kind = val("f-kind"), goal = val("f-goal"), why = val("f-why");
+        var pstart = val("f-pstart"), deadline = val("f-deadline");
+        if (kind === "projekt") {
+          if (!goal) return ["f-goal", "Vælg det mål, projektet hjælper, eller skriv hvorfor det skal laves alligevel."];
+          if (goal === "__none" && !why) return ["f-why", "Skriv hvorfor projektet skal laves, selv om det ikke hjælper et mål."];
+          if (pstart && deadline && deadline < pstart) return ["f-deadline", "Deadline ligger før start."];
+        }
+        var o = isNew ? { id: slug(name, DATA.projects.map(function (x) { return x.id; })) } : p;
+        o.name = name; o.kind = kind; o.tagline = val("f-tag"); o.color = val("f-color");
+        if (kind === "projekt") {
+          if (goal === "__none") { delete o.goal; o.goal_none = why; } else { o.goal = goal; delete o.goal_none; }
+          if (pstart) o.start = pstart; else delete o.start;
+          if (deadline) o.deadline = deadline; else delete o.deadline;
+          if (val("f-outcome") === "droppet") o.outcome = "droppet"; else delete o.outcome;
+        }
+        if (isNew) { DATA.projects.push(o); CURRENT = o.id; }
         return null;
       },
       isNew ? null : function () {
@@ -1271,6 +1317,15 @@
         if (location.hash === "#" + p.id) location.hash = "projekter";
         return null;
       }, "Projektet „" + p.name + "“");
+
+    // Målet gælder kun rigtige projekter; begrundelsen kun, når projektet ikke hjælper et mål
+    var ks = dlg.querySelector("#f-kind"), gs = dlg.querySelector("#f-goal");
+    if (ks) ks.onchange = function () { dlg.querySelector("#f-goalbox").hidden = ks.value !== "projekt"; };
+    if (gs) gs.onchange = function () {
+      var box = dlg.querySelector("#f-whybox");
+      box.hidden = gs.value !== "__none";
+      if (!box.hidden) dlg.querySelector("#f-why").focus();
+    };
   }
 
   function editSprint(project, month) {
@@ -1308,7 +1363,7 @@
     var el = e.target.closest ? e.target.closest("[data-act]") : null;
     if (!el) return;
     var a = el.getAttribute("data-act");
-    if (ottoClick(a, el) || inboxClick(a, el) || planClick(a, el) || tasksClick(a, el)) return;
+    if (ottoClick(a, el) || inboxClick(a, el) || planClick(a, el) || tasksClick(a, el) || goalsClick(a, el)) return;
     if (a === "theme") {
       document.documentElement.setAttribute("data-theme", currentTheme() === "dark" ? "light" : "dark");
       try { localStorage.setItem("mos-theme", currentTheme()); } catch (e2) {}
@@ -2301,7 +2356,8 @@
     var shown = OTTO_ALL ? list : list.slice(0, 5);
     var lvl = { 3: "rod", 2: "gul", 1: "graa" };
     var rows = shown.map(function (a) {
-      var open = a.taskId ? '<button class="sf-inline" data-act="task" data-id="' + esc(a.taskId) + '" type="button">Åbn</button>' : "";
+      var open = a.taskId ? '<button class="sf-inline" data-act="task" data-id="' + esc(a.taskId) + '" type="button">Åbn</button>'
+        : (a.projectId ? '<button class="sf-inline" data-act="proj" data-id="' + esc(a.projectId) + '" type="button">Åbn</button>' : "");
       return '<li class="oa oa-' + lvl[a.level] + '"><span class="oa-dot" aria-hidden="true"></span>' +
         '<div class="oa-txt"><b>' + esc(a.title) + "</b><span>" + esc(a.why) + "</span></div>" +
         '<div class="oa-acts">' + open +
@@ -2758,6 +2814,21 @@
     }
     if (DATA.meta.note) {
       banners += '<div class="banner banner-info">' + esc(DATA.meta.note) + "</div>";
+    }
+    if (GL.needsGoal(p)) {
+      banners += '<div class="banner banner-warn"><h3>' + icon("alert") + "Projektet er ikke koblet til et mål</h3>" +
+        "<p>Alle projekter skal hjælpe et af dine 1-årsmål, eller have en grund til at blive lavet alligevel.</p>" +
+        '<p class="banner-acts"><button class="btn primary" data-act="editproj" type="button">Vælg mål</button></p></div>';
+    }
+    // Målet, projektets status og deadline (M19)
+    if (GL.isRealProject(p)) {
+      var ps = goalStates()[p.id], pg = byId(goals1(), p.goal);
+      chips = '<span class="spill ' + ps.pill + '">' + esc(ps.label) + "</span>" +
+        (ps.postponed && ps.key !== "udskudt" ? '<span class="spill s-i-gang">Udskudt ' + ps.postponed + " dage</span>" : "") +
+        (pg ? '<a class="tag" href="#maal" title="1-årsmål">' + icon("flag") + " " + esc(goalLabel(pg)) + "</a>"
+            : (p.goal_none ? '<span class="tag" title="' + esc(p.goal_none) + '">Uden mål</span>' : "")) +
+        (ps.deadline ? '<span class="tag num">Deadline ' + esc(fmtDate(ps.deadline)) + (ps.postponed ? ", først " + esc(fmtDate(ps.first)) : "") + "</span>" : "") +
+        chips;
     }
 
     // Sektionerne bygges først, så genvejsbjælken kun tilbyder dem, der findes.
@@ -3711,6 +3782,10 @@
       var h = live.reduce(function (s, t) { return s + num(t.hours); }, 0);
       var sp = pickSprint(DATA.sprints.filter(function (s) { return s.project === p.id; }));
       var nd = nextDue(live);
+      var gst = goalStates()[p.id], pg = byId(goals1(), p.goal);
+      var goalLine = '<div class="pbox-line"><span class="stat-k">Mål</span>' +
+        (pg ? "<span>" + esc(goalLabel(pg)) + "</span>"
+            : (GL.needsGoal(p) ? '<span class="late">Mangler et mål</span>' : '<span class="hint">Uden mål: ' + esc(p.goal_none) + "</span>")) + "</div>";
       return '<a class="card pbox" href="#' + esc(p.id) + '">' +
         '<div class="pbox-hd">' + projBadge(p, "md") + '<div class="pbox-t"><b>' + esc(p.name) + "</b>" +
           (p.tagline ? '<span class="pcard-tag">' + esc(p.tagline) + "</span>" : "") + "</div></div>" +
@@ -3719,6 +3794,8 @@
           '<div><b class="num">' + done + '</b><span>færdige</span></div>' +
           '<div><b class="num">' + fmt(h) + '</b><span>t/uge</span></div>' +
           ring(counted.length ? done / counted.length : 0, false, pct + " % færdig") + "</div>" +
+        '<div class="pbox-flags"><span class="spill ' + gst.pill + '">' + esc(gst.label) + "</span>" +
+          (gst.deadline ? '<span class="tag num">Deadline ' + esc(fmtDate(gst.deadline)) + "</span>" : "") + "</div>" + goalLine +
         ((risk || blocked) ? '<div class="pbox-flags">' +
           (blocked ? '<span class="spill s-blokeret"><span class="num">' + blocked + "</span> blokeret</span>" : "") +
           (risk ? '<span class="spill s-ukendt"><span class="num">' + risk + "</span> i risiko</span>" : "") + "</div>" : "") +
@@ -3733,6 +3810,648 @@
         '<button class="btn primary" data-act="newproj" type="button">+ Nyt projekt</button>' + saveBtn() + "</div></div>" +
       '<div class="pboxes">' + cards +
         '<button class="pbox-new" data-act="newproj" type="button"><span class="plus" aria-hidden="true">+</span>Nyt projekt</button></div>';
+  }
+
+  /* ====================== Mål (M19) ======================
+     3-årsmål (DATA.maal3), 1-årsmål (DATA.maal1) og KPI'er (DATA.kpier). Hvert rigtigt projekt
+     peger på et 1-årsmål (p.goal) eller siger, hvorfor det laves uden (p.goal_none). Reglerne
+     (projektets status, KPI år til dato, tid uden mål) ligger i lib/goals.mjs, som serveren også
+     bruger. Året og filteret på tidslinjen er visning, ikke data. */
+
+  var GL = null;
+  var GOALYEAR = NOW.getFullYear();
+  var GOALFILTER = "alle";
+  try { var savedGF = localStorage.getItem("mos-goalfilter"); if (savedGF) GOALFILTER = savedGF; } catch (e) {}
+
+  function goals3() { return DATA.maal3 || []; }
+  function goals1() { return DATA.maal1 || []; }
+  function kpiList() { return DATA.kpier || []; }
+  function ensureGoals() { ["maal3", "maal1", "kpier"].forEach(function (k) { if (!Array.isArray(DATA[k])) DATA[k] = []; }); }
+  function byId(list, id) { return list.filter(function (x) { return x.id === id; })[0] || null; }
+  function allGoalIds() { return goals3().concat(goals1(), kpiList()).map(function (x) { return x.id; }); }
+  // Projekternes status, regnet én gang pr. gentegning (prognosen nulstilles i route())
+  function goalStates() {
+    var p = prognosis();
+    if (!p.goals) p.goals = GL.projectStates(DATA, p.fc.tasks, TODAY_ISO);
+    return p.goals;
+  }
+  function goalLabel(g) { var p = g && GL.goalPeriod(g); return g ? g.title + (p ? " (til " + fmtDate(p.dato) + ")" : "") : ""; }
+  function fmtNum(v) {
+    if (v == null) return "—";
+    return Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ".") : fmt(v);
+  }
+  // Rundes ned, så 99,6 % ikke står som 100 % (nået) i en gul pille
+  function pct(r) { return r == null ? "—" : Math.floor(r * 100 + 1e-9) + " %"; }
+
+  // Valgfelt med 1-årsmål grupperet under deres 3-årsmål. Kun i år og frem (og det valgte),
+  // så gamle mål ikke fylder. extra er valg før og efter målene.
+  function goalSelect(id, cur, before, after) {
+    var shown = goals1().filter(function (g) { return GL.isCurrentGoal(g, TODAY_ISO) || g.id === cur; });
+    var html = (before || []).map(function (o) { return '<option value="' + esc(o.v) + '"' + (o.v === cur ? " selected" : "") + ">" + esc(o.t) + "</option>"; }).join("");
+    var groups = goals3().map(function (g3) { return { label: g3.title, list: shown.filter(function (g) { return g.parent === g3.id; }) }; });
+    var loose = shown.filter(function (g) { return !byId(goals3(), g.parent); });
+    if (loose.length) groups.push({ label: "Uden 3-årsmål", list: loose });
+    groups.forEach(function (gr) {
+      if (!gr.list.length) return;
+      html += '<optgroup label="' + esc(gr.label) + '">' + gr.list.map(function (g) {
+        return '<option value="' + esc(g.id) + '"' + (g.id === cur ? " selected" : "") + ">" + esc(goalLabel(g)) + "</option>";
+      }).join("") + "</optgroup>";
+    });
+    html += (after || []).map(function (o) { return '<option value="' + esc(o.v) + '"' + (o.v === cur ? " selected" : "") + ">" + esc(o.t) + "</option>"; }).join("");
+    return '<select id="' + id + '">' + html + "</select>";
+  }
+
+  /* ----- Siden ----- */
+
+  // De aktuelle 1-årsmål: dem, hvis dato ikke er passeret. Ældste dato først.
+  function currentGoals() {
+    return goals1().filter(function (g) { return GL.isCurrentGoal(g, TODAY_ISO); }).sort(function (a, b) {
+      var pa = GL.goalPeriod(a), pb = GL.goalPeriod(b);
+      return String(pa ? pa.dato : "9").localeCompare(String(pb ? pb.dato : "9"));
+    });
+  }
+
+  function renderGoals() {
+    renderSidebar("maal");
+    document.title = (dirty ? "● " : "") + "Mål — HeyOtto Tasks";
+    var states = goalStates();
+    var cur = currentGoals();
+    var problems = GL.goalProblems(DATA);
+    var missing = DATA.projects.filter(GL.needsGoal);
+
+    var banners = draftBanner();
+    if (problems.length) {
+      banners += '<div class="banner banner-warn"><h3>' + icon("alert") + plural(problems.length, "problem", "problemer") + " i målene</h3><ul><li>" +
+        problems.map(esc).join("</li><li>") + "</li></ul></div>";
+    }
+    if (missing.length) {
+      banners += '<div class="banner banner-warn"><h3>' + icon("alert") + plural(missing.length, "projekt er", "projekter er") + " ikke koblet til et mål</h3>" +
+        "<p>Vælg det mål, projektet hjælper, eller skriv hvorfor det skal laves alligevel.</p>" +
+        '<p class="banner-acts">' + missing.map(function (p) {
+          return '<button class="btn" data-act="goalfix" data-id="' + esc(p.id) + '" type="button">' + esc(p.name) + "</button>";
+        }).join("") + "</p></div>";
+    }
+
+    var body;
+    if (!goals3().length && !goals1().length) {
+      body = '<div class="empty"><p>Ingen mål endnu. Hvor skal virksomheden være om et år, og om tre?</p>' +
+        '<p class="hint mb-3">Bagefter lægger du projekterne ind over de næste 12 måneder, og hvert projekt kobles på målet, når det oprettes.</p>' +
+        '<p><button class="btn primary" data-act="goalsall" type="button">Skriv dine mål</button></p></div>';
+    } else {
+      body = kpiBoxes(GOALYEAR) + goalStats(cur, states) + goalTimeline(cur, states) + goalGroups(states) + kpiTable(GOALYEAR);
+    }
+
+    document.getElementById("main").innerHTML = banners +
+      '<div class="phead"><div><h1>Mål</h1></div><div class="pacts">' +
+        '<button class="btn primary" data-act="goalsall" type="button">' + icon("pencil") + " Rediger mål</button>" + saveBtn() + "</div></div>" +
+      body;
+  }
+
+  // Tre tal: projekterne mod de aktuelle mål, det, der er skredet, og tiden, der går til arbejde uden mål
+  function goalStats(goals, states) {
+    var ids = {}; goals.forEach(function (g) { ids[g.id] = true; });
+    var ps = DATA.projects.filter(function (p) { return GL.isRealProject(p) && ids[p.goal] && states[p.id] && states[p.id].key !== "droppet"; });
+    var done = ps.filter(function (p) { return states[p.id].key === "naaet"; }).length;
+    var slip = ps.filter(function (p) { var k = states[p.id].key; return k === "risiko" || k === "ikke-naaet" || states[p.id].postponed; });
+    var lost = slip.filter(function (p) { return states[p.id].key === "ikke-naaet"; }).length;
+    var h = GL.goalHours(DATA, FC.routineWeeklyHours ? FC.routineWeeklyHours(DATA) : 0);
+    var share = h.total ? h.without / h.total : 0;
+    var first = goals.length ? GL.goalPeriod(goals[0]) : null;
+    return '<div class="stats wide">' +
+      '<div class="card stat"><span class="stat-k">Projekter nået mod målet</span><span class="stat-v num">' + done + " af " + ps.length + "</span>" +
+        ring(ps.length ? done / ps.length : 0, false, (ps.length ? Math.round(done / ps.length * 100) : 0) + " % af projekterne er nået") +
+        '<span class="stat-s">' + (first ? "målet skal være nået " + esc(fmtDate(first.dato)) : plural(goals.length, "aktuelt 1-årsmål", "aktuelle 1-årsmål")) + "</span></div>" +
+      '<div class="card stat"><span class="stat-k">Udskudt, i risiko eller ikke nået</span><span class="stat-v num' + (lost ? " crit" : "") + '">' + slip.length + "</span>" +
+        (lost ? '<span class="spill s-blokeret"><span class="num">' + lost + "</span> ikke nået</span>" : (slip.length ? '<span class="spill s-ukendt">Hold øje</span>' : '<span class="spill s-faerdig">Alt efter planen</span>')) +
+        '<span class="stat-s">' + (slip.length ? slip.slice(0, 3).map(function (p) { return esc(p.name); }).join(", ") + (slip.length > 3 ? " …" : "") : "Ingen deadlines er flyttet eller i fare") + "</span></div>" +
+      '<div class="card stat"><span class="stat-k">Tid uden mål denne uge</span><span class="stat-v num">' + fmt(h.without) + " t</span>" +
+        ring(share, share > 0.5, fmt(share * 100, 0) + " % af ugens timer går til arbejde uden mål") +
+        '<span class="stat-s">af ' + fmt(h.total) + " t: drift og rutiner " + fmt(h.drift) + " t, ad hoc " + fmt(h.adhoc) + " t" +
+          (h.noGoalProjects ? ", projekter uden mål " + fmt(h.noGoalProjects) + " t" : "") + "</span></div>" +
+      "</div>";
+  }
+
+  // 3-årsmålene som grupper med de aktuelle 1-årsmål som kort. Tidligere 1-årsmål står foldet nederst.
+  function goalGroups(states) {
+    var isCur = function (g) { return GL.isCurrentGoal(g, TODAY_ISO); };
+    var html = goals3().map(function (g3) {
+      var kids = goals1().filter(function (g) { return g.parent === g3.id && isCur(g); });
+      return '<section class="card grp g-violet"><div class="grp-hd"><span class="grp-mk" aria-hidden="true"></span><h2>' + esc(g3.title) + "</h2>" +
+          (g3.til ? '<span class="tag">til ' + esc(g3.til) + "</span>" : "") +
+          '<span class="grp-n num" title="' + plural(kids.length, "aktuelt 1-årsmål", "aktuelle 1-årsmål") + '">' + kids.length + "</span>" +
+          '<button class="icon-btn" data-act="goal3" data-id="' + esc(g3.id) + '" type="button" title="Rediger 3-årsmål" aria-label="Rediger 3-årsmålet ' + esc(g3.title) + '">' + icon("pencil") + "</button></div>" +
+        (g3.hvorfor ? '<p class="hint mb-3">' + esc(g3.hvorfor) + "</p>" : "") +
+        '<div class="pboxes">' + kids.map(function (g) { return goalCard(g, states); }).join("") +
+          '<button class="pbox-new sm" data-act="newgoal1" data-parent="' + esc(g3.id) + '" type="button"><span class="plus" aria-hidden="true">+</span>1-årsmål</button></div></section>';
+    }).join("");
+    var loose = goals1().filter(function (g) { return isCur(g) && !byId(goals3(), g.parent); });
+    if (loose.length) {
+      html += '<section class="card grp g-slate"><div class="grp-hd"><span class="grp-mk" aria-hidden="true"></span><h2>Uden 3-årsmål</h2>' +
+        '<span class="grp-n num">' + loose.length + "</span></div>" +
+        '<div class="pboxes">' + loose.map(function (g) { return goalCard(g, states); }).join("") + "</div></section>";
+    }
+    var old = goals1().filter(function (g) { return !isCur(g); });
+    if (old.length) {
+      html += '<details class="hist"><summary><b>Tidligere 1-årsmål</b> <span class="num">' + old.length + "</span></summary>" +
+        '<div class="pboxes mt-4">' + old.map(function (g) { return goalCard(g, states); }).join("") + "</div></details>";
+    }
+    return html;
+  }
+
+  function goalCard(g, states) {
+    var s = GL.goalSummary(DATA, g, states, TODAY_ISO), c = s.counts;
+    var slipped = c.risiko + c.udskudt;
+    var kpis = s.kpis.map(function (k) {
+      var cls = k.tone === "good" ? "s-faerdig" : k.tone === "warn" ? "s-ukendt" : k.tone === "crit" ? "s-blokeret" : "";
+      return '<span class="spill ' + cls + '" title="' + esc(k.name) + " år til dato: " + fmtNum(k.actual) + " af " + fmtNum(k.target) + '">' + esc(k.name) + " " + pct(k.ratio) + "</span>";
+    }).join("");
+    return '<button class="card pbox" data-act="goal1" data-id="' + esc(g.id) + '" type="button">' +
+      '<div class="pbox-t"><b>' + esc(g.title) + "</b>" + (g.maalepunkt ? '<span class="pcard-tag">' + esc(g.maalepunkt) + "</span>" : "") + "</div>" +
+      '<div class="pbox-nums">' +
+        '<div><b class="num">' + c.naaet + '</b><span>nået</span></div>' +
+        '<div><b class="num">' + (c["i-gang"] + c["ikke-startet"]) + '</b><span>i gang</span></div>' +
+        '<div title="' + slipped + " udskudt eller i risiko, " + c["ikke-naaet"] + ' ikke nået"><b class="num' + (c["ikke-naaet"] ? " late" : "") + '">' + (slipped + c["ikke-naaet"]) + '</b><span>skredet</span></div>' +
+        ring(s.share, false, Math.round(s.share * 100) + " % af projekterne er nået") + "</div>" +
+      (kpis ? '<div class="pbox-flags">' + kpis + "</div>" : "") +
+      '<div class="pbox-line"><span class="stat-k">' + plural(s.projects.length, "projekt", "projekter") + "</span>" +
+        (s.projects.length ? "<span>" + s.projects.slice(0, 4).map(function (id) { var p = projById(id); return esc(p ? p.name : id); }).join(", ") + (s.projects.length > 4 ? " …" : "") + "</span>"
+                           : '<span class="hint">Intet projekt endnu. Vælg målet, når du opretter et projekt.</span>') + "</div>" +
+      "</button>";
+  }
+
+  // Filtrene over tidslinjen
+  var GOALFILTERS = [
+    { id: "alle", label: "Alle", test: function () { return true; } },
+    { id: "naaet", label: "Nået", test: function (s) { return s.key === "naaet"; } },
+    { id: "i-gang", label: "I gang", test: function (s) { return s.key === "i-gang" || s.key === "ikke-startet"; } },
+    { id: "udskudt", label: "Udskudt", test: function (s) { return s.postponed > 0 && s.key !== "naaet" && s.key !== "droppet"; } },
+    { id: "risiko", label: "I risiko", test: function (s) { return s.key === "risiko"; } },
+    { id: "ikke-naaet", label: "Ikke nået", test: function (s) { return s.key === "ikke-naaet"; } }
+  ];
+  // Tidslinjen (Kasper, 2026-11-29): "målet er en tidslinje og har en række projekter". Et 1-årsmål
+  // er en vej over sin periode (normalt de næste 12 måneder) med flaget, hvor målet skal være nået.
+  // Projekterne står som kort i den måned, de skal være færdige; de har ikke hver deres tidslinje.
+  function goalTimeline(goals, states) {
+    var monthOf = function (p) {
+      if (isDate(p.deadline)) return p.deadline.slice(0, 7);
+      var s = GL.projectSpan(p, tasksOf(p.id));
+      return s ? s.to : "";
+    };
+    var groups = goals.map(function (g) {
+      return { goal: g, list: DATA.projects.filter(function (p) { return GL.isRealProject(p) && p.goal === g.id; }) };
+    });
+    var all = [];
+    groups.forEach(function (g) { all = all.concat(g.list); });
+    var filter = GOALFILTERS.filter(function (f) { return f.id === GOALFILTER; })[0] || GOALFILTERS[0];
+
+    var chips = '<div class="tviews" role="group" aria-label="Vis projekter">' + GOALFILTERS.map(function (f) {
+      var n = all.filter(function (p) { return f.test(states[p.id]); }).length;
+      return '<button class="tvchip" data-act="goalfilter" data-v="' + f.id + '" aria-pressed="' + (f.id === filter.id) + '" type="button">' + f.label + ' <span class="num tvn">' + n + "</span></button>";
+    }).join("") + "</div>";
+    var head = '<section class="card" id="maal-tidslinje"><div class="card-hd"><h2>Vejen til målet</h2>' +
+      '<span class="hint">Projekterne står i den måned, de skal være færdige.</span></div>';
+    if (!goals.length) {
+      return head + '<div class="empty"><p>Ingen aktuelle 1-årsmål. Hvor skal virksomheden være om et år?</p>' +
+        '<p><button class="btn primary" data-act="goalsall" type="button">Skriv 1-årsmålet</button></p></div></section>';
+    }
+
+    var roads = groups.map(function (g) {
+      var per = GL.goalPeriod(g.goal) || GL.defaultPeriod(TODAY_ISO), ms = per.months;
+      var list = g.list.filter(function (p) { return filter.test(states[p.id]); });
+      var cols = ms.map(function () { return []; }), unplanned = [];
+      list.forEach(function (p) {
+        var m = monthOf(p);
+        if (!m) { unplanned.push(p); return; }
+        var i = ms.indexOf(m);
+        if (i < 0) i = m < ms[0] ? 0 : ms.length - 1;   // før start: første måned; efter målet: sidste
+        cols[i].push({ p: p, m: m });
+      });
+      cols.forEach(function (c) {
+        c.sort(function (a, b) { return String(a.p.deadline || a.m).localeCompare(String(b.p.deadline || b.m)); });
+      });
+      var s = GL.goalSummary(DATA, g.goal, states, TODAY_ISO);
+      var y0 = Date.UTC(+per.fra.slice(0, 4), +per.fra.slice(5, 7) - 1, 1);
+      var y1 = Date.UTC(+per.dato.slice(0, 4), +per.dato.slice(5, 7) - 1, +per.dato.slice(8, 10) + 1);
+      var now = Date.UTC(NOW.getFullYear(), NOW.getMonth(), NOW.getDate());
+      var done = Math.max(0, Math.min(100, (now - y0) / (y1 - y0) * 100));
+
+      var card = function (x) {
+        var p = x.p, st = states[p.id];
+        var late = x.m > per.dato.slice(0, 7), early = x.m < ms[0];
+        var title = p.name + " — " + st.label + (st.deadline ? ", deadline " + fmtDate(st.deadline) : "") +
+          (st.postponed ? ", udskudt " + st.postponed + " dage fra " + fmtDate(st.first) : "") +
+          (st.total ? ", " + st.done + " af " + st.total + " opgaver færdige" : "");
+        return '<div class="tcard tl-card' + (st.key === "ikke-naaet" ? " st-blokeret" : st.key === "droppet" ? " st-droppet" : "") + '" data-act="proj" data-id="' + esc(p.id) + '" role="button" tabindex="0" title="' + esc(title) + '">' +
+          '<div class="tt">' + projBadge(p, "sm") + " " + esc(p.name) + "</div>" +
+          '<div class="tm"><span class="spill ' + st.pill + '">' + esc(st.label) + "</span>" +
+            (st.deadline ? "<span>" + esc(FC.shortDate(st.deadline)) + "</span>" : "") +
+            (st.postponed && st.key !== "naaet" && st.key !== "droppet" ? '<span class="tl-moved">udskudt</span>' : "") +
+            (late ? '<span class="tl-moved">efter målet</span>' : early ? "<span>før start</span>" : "") + "</div></div>";
+      };
+      var cur = TODAY_ISO.slice(0, 7);
+      // Kortet starter i sin måned og må fylde to måneder, så navnet kan stå. Gitteret lægger kort,
+      // der ville ramme hinanden, i en ny række (grid-auto-flow: dense).
+      var placed = [];
+      cols.forEach(function (c, i) { c.forEach(function (x) { placed.push({ x: x, i: i }); }); });
+      var nowCol = ms.indexOf(cur);
+      var colsHtml = (nowCol >= 0 ? '<span class="tl-nowcol" style="left:' + (nowCol / ms.length * 100).toFixed(3) + "%;width:" + (100 / ms.length).toFixed(3) + '%" aria-hidden="true"></span>' : "") +
+        placed.map(function (o) {
+          return card(o.x).replace('class="tcard tl-card', 'style="grid-column:' + (o.i + 1) + " / span " + Math.min(2, ms.length - o.i) + '" class="tcard tl-card');
+        }).join("");
+      var ticks = ms.map(function (m, i) {
+        var mm = +m.slice(5, 7) - 1;
+        return '<span class="tl-tick' + (m === cur ? " now" : "") + '">' + MONTH_SHORT[mm] +
+          (i === 0 || mm === 0 ? '<small class="num">' + m.slice(0, 4) + "</small>" : "") + "</span>";
+      }).join("");
+
+      var hd = '<div class="road-hd"><span class="road-ico" aria-hidden="true">' + icon("flag") + '</span><div class="road-t"><b>' + esc(g.goal.title) + "</b>" +
+          '<span class="hint">' + esc(miLabel(mi(per.fra), true)) + " → " + esc(fmtDate(per.dato)) + (g.goal.maalepunkt ? " · " + esc(g.goal.maalepunkt) : "") + "</span></div>" +
+        '<span class="road-sum"><span class="spill s-faerdig"><span class="num">' + s.counts.naaet + "</span> nået</span>" +
+          (s.counts.udskudt + s.counts.risiko ? '<span class="spill s-ukendt"><span class="num">' + (s.counts.udskudt + s.counts.risiko) + "</span> skredet</span>" : "") +
+          (s.counts["ikke-naaet"] ? '<span class="spill s-blokeret"><span class="num">' + s.counts["ikke-naaet"] + "</span> ikke nået</span>" : "") +
+          '<span class="tag num">' + plural(s.projects.length, "projekt", "projekter") + "</span></span>" +
+        '<button class="btn" data-act="goalproj" data-id="' + esc(g.goal.id) + '" type="button">+ Projekt</button>' +
+        '<button class="icon-btn" data-act="goal1" data-id="' + esc(g.goal.id) + '" type="button" title="Rediger 1-årsmål" aria-label="Rediger 1-årsmålet ' + esc(g.goal.title) + '">' + icon("pencil") + "</button></div>";
+
+      return '<div class="road-goal">' + hd +
+        '<div class="tl-scroll"><div class="tl" style="--n:' + ms.length + '">' +
+          '<div class="tl-cols">' + colsHtml + "</div>" +
+          '<div class="tl-track"><span class="road-line" aria-hidden="true"><span class="road-done" style="width:' + done.toFixed(2) + '%"></span>' +
+            (done > 0 && done < 100 ? '<span class="tl-now" style="left:' + done.toFixed(2) + '%"><b>I dag</b></span>' : "") + "</span></div>" +
+          '<div class="tl-ticks">' + ticks + "</div>" +
+          '<div class="tl-ends"><span class="road-node">Start · ' + esc(miLabel(mi(per.fra), true).toLowerCase()) + "</span>" +
+            '<span class="road-node goal">' + icon("flag") + "Mål · " + esc(fmtDate(per.dato)) + "</span></div>" +
+        "</div></div>" +
+        (unplanned.length ? '<p class="road-undated">Ikke planlagt endnu (ingen deadline): ' + unplanned.map(function (p) {
+          return '<button class="sf-inline" data-act="proj" data-id="' + esc(p.id) + '" type="button">' + esc(p.name) + "</button>";
+        }).join(", ") + "</p>" : "") +
+        (!g.list.length ? '<p class="road-undated">Ingen projekter endnu. Hvilke projekter skal rykke virksomheden mod målet?</p>' : "") +
+        "</div>";
+    }).join("");
+
+    var without = DATA.projects.filter(function (p) { return GL.isRealProject(p) && !p.goal && states[p.id].key !== "naaet" && states[p.id].key !== "droppet"; });
+    var noGoal = without.length ? '<p class="road-undated">Uden mål: ' + without.map(function (p) {
+      return '<button class="sf-inline" data-act="proj" data-id="' + esc(p.id) + '" type="button" title="' + esc(p.goal_none || "") + '">' + esc(p.name) + "</button>";
+    }).join(", ") + "</p>" : "";
+    return head + chips + '<div class="road-scroll">' + roads + "</div>" + noGoal + "</section>";
+  }
+
+  // KPI'erne: måned for måned, faktisk mod mål. Tallene tastes direkte i cellerne.
+  function kpiTable(year) {
+    var list = kpiList();
+    var head = '<section class="card" id="kpier"><div class="card-hd"><h2>KPI\'er pr. måned</h2>' +
+      '<span class="kpi-year"><button class="icon-btn" data-act="goalyear" data-d="-1" type="button" aria-label="Forrige år" title="Forrige år">' + icon("chevl") + "</button>" +
+        '<b class="num">' + year + "</b>" +
+        '<button class="icon-btn" data-act="goalyear" data-d="1" type="button" aria-label="Næste år" title="Næste år">' + icon("chevr") + "</button></span>" +
+      '<span class="hint">Tast det faktiske tal i måneden. Målet står under.</span>' +
+      '<button class="btn" data-act="newkpi" type="button">+ KPI</button></div>';
+    if (!list.length) {
+      return head + '<div class="empty"><p>Ingen KPI\'er endnu. Fx leads, bookinger eller omsætning pr. måned.</p>' +
+        '<p><button class="btn primary" data-act="newkpi" type="button">+ Opret den første KPI</button></p></div></section>';
+    }
+    var ms = GL.months(year), cur = TODAY_ISO.slice(0, 7);
+    var rows = list.map(function (k) {
+      var g = byId(goals1(), k.goal);
+      var cells = ms.map(function (m, i) {
+        var r = GL.kpiMonth(k, m), open = m <= cur;
+        var miss = open && m < cur && r.actual == null && r.target != null;
+        var label = k.name + ", " + MONTH_LONG[i].toLowerCase() + " " + year;
+        return '<td class="' + (r.tone ? "mt-" + r.tone : (miss ? "mt-miss" : "")) + (m === cur ? " mt-now" : "") + '">' +
+          (open ? '<input class="mt-in num" type="number" step="any" inputmode="decimal" id="kpi-' + esc(k.id) + "-" + m + '" data-kpi="' + esc(k.id) + '" data-m="' + m + '"' +
+                    ' value="' + (r.actual == null ? "" : esc(r.actual)) + '" placeholder="—" aria-label="' + esc(label) + (miss ? ", mangler tal" : "") + '">'
+                : '<span class="mt-future" aria-hidden="true">—</span>') +
+          '<span class="mt-goal num">' + (miss ? "mangler" : (r.target == null ? "" : "mål " + fmtNum(r.target))) + "</span></td>";
+      }).join("");
+      var y = GL.kpiYtd(k, year, TODAY_ISO);
+      var cls = y.tone === "good" ? "s-faerdig" : y.tone === "warn" ? "s-ukendt" : y.tone === "crit" ? "s-blokeret" : "";
+      return "<tr><th scope=\"row\"><button class=\"sf-inline mt-name\" data-act=\"kpi\" data-id=\"" + esc(k.id) + "\" type=\"button\">" + esc(k.name) + "</button>" +
+          '<span class="mt-meta">' + esc([k.enhed, k.retning === "ned" ? "mindre er bedre" : "", g ? g.title : ""].filter(Boolean).join(" · ")) + "</span></th>" +
+        cells +
+        '<td class="mt-ytd"><b class="num">' + fmtNum(y.actual) + '</b><span class="mt-goal num">' + (y.target == null ? "" : "af " + fmtNum(y.target)) + "</span>" +
+          (y.ratio != null ? '<span class="spill ' + cls + '">' + pct(y.ratio) + "</span>" : "") +
+          (y.missing.length ? '<span class="mt-goal">' + plural(y.missing.length, "måned mangler", "måneder mangler") + "</span>" : "") + "</td></tr>";
+    }).join("");
+    var how = { sum: "lagt sammen", gennemsnit: "gennemsnit", seneste: "seneste måned" };
+    return head + '<div class="mtable-scroll"><table class="mtable"><thead><tr><th scope="col">KPI</th>' +
+        ms.map(function (m, i) { return '<th scope="col"' + (m === cur ? ' class="mt-now"' : "") + ">" + MONTH_SHORT[i] + "</th>"; }).join("") +
+        '<th scope="col">År til dato</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+      '<p class="hint mt-4">År til dato regner med de måneder, der har et tal (' +
+        list.map(function (k) { return esc(k.name) + ": " + how[k.samles || "sum"]; }).join(", ") +
+        "). En måned, der er slut uden et tal, står som „mangler“.</p></section>";
+  }
+
+  // Et tal i en KPI-celle gemmes, når feltet forlades (change), ikke ved hvert tastetryk
+  document.addEventListener("change", function (e) {
+    var el = e.target;
+    if (!el || !el.getAttribute || !el.getAttribute("data-kpi")) return;
+    var k = byId(kpiList(), el.getAttribute("data-kpi")), m = el.getAttribute("data-m");
+    if (!k) return;
+    var v = el.value.trim().replace(",", ".");
+    if (!k.faktisk || typeof k.faktisk !== "object") k.faktisk = {};
+    if (v === "") delete k.faktisk[m];
+    else if (isFinite(parseFloat(v))) k.faktisk[m] = parseFloat(v);
+    else { flash("Skriv et tal.", true); return; }
+    markDirty();
+  });
+
+  /* ----- Dialogerne ----- */
+
+  function editGoal3(id) {
+    var isNew = !id, g = isNew ? { title: "", til: NOW.getFullYear() + 3, hvorfor: "" } : byId(goals3(), id);
+    if (!g) return;
+    var kids = isNew ? [] : goals1().filter(function (x) { return x.parent === g.id; });
+    openDialog(isNew ? "Nyt 3-årsmål" : "Rediger 3-årsmål",
+      field("Mål", '<input id="f-gtitle" type="text" value="' + esc(g.title) + '" maxlength="120">', "hvor vil du være om tre år? Én sætning") +
+      field("Nås senest", '<input id="f-gtil" type="number" min="2000" max="2100" step="1" value="' + esc(g.til) + '">', "år") +
+      field("Hvorfor", '<textarea id="f-gwhy" rows="3" maxlength="400">' + esc(g.hvorfor) + "</textarea>", "valgfri: det, der gør målet vigtigt"),
+      function () {
+        var title = val("f-gtitle");
+        if (!title) return ["f-gtitle", "Målet skal have en tekst."];
+        var til = parseInt(val("f-gtil"), 10);
+        ensureGoals();
+        var o = isNew ? { id: slug("m3-" + title, allGoalIds()) } : g;
+        o.title = title; o.hvorfor = val("f-gwhy");
+        if (til) o.til = til; else delete o.til;
+        if (isNew) DATA.maal3.push(o);
+        return null;
+      },
+      isNew ? null : function () {
+        if (kids.length) return "„" + g.title + "“ har " + plural(kids.length, "1-årsmål", "1-årsmål") + ". Flyt eller slet dem først.";
+        DATA.maal3 = goals3().filter(function (x) { return x.id !== g.id; });
+        return null;
+      }, "3-årsmålet „" + g.title + "“");
+  }
+
+  function editGoal1(id, preset) {
+    if (!id && !goals3().length) { editGoal3(null); flash("Skriv først det 3-årsmål, 1-årsmålet skal høre under."); return; }
+    var isNew = !id;
+    var g = isNew ? Object.assign({ title: "", parent: (preset && preset.parent) || (goals3()[0] || {}).id, maalepunkt: "" }, GL.defaultPeriod(TODAY_ISO)) : byId(goals1(), id);
+    if (!g) return;
+    var per = GL.goalPeriod(g) || GL.defaultPeriod(TODAY_ISO);
+    var linked = isNew ? [] : DATA.projects.filter(function (p) { return p.goal === g.id; });
+    var linkedK = isNew ? [] : kpiList().filter(function (k) { return k.goal === g.id; });
+    openDialog(isNew ? "Nyt 1-årsmål" : "Rediger 1-årsmål",
+      field("Mål", '<input id="f-gtitle" type="text" value="' + esc(g.title) + '" maxlength="120">', "hvor skal virksomheden være om et år?") +
+      '<div class="fgrid">' +
+        field("Fra", '<input id="f-gfra" type="month" value="' + esc(per.fra) + '">', "tidslinjen starter her") +
+        field("Skal være nået", '<input id="f-gdato" type="date" value="' + esc(per.dato) + '">', "normalt 12 måneder frem") +
+      "</div>" +
+      '<div class="fgrid">' +
+        field("Hører under", '<select id="f-gparent">' + opts(goals3().map(function (x) { return { v: x.id, t: x.title }; }), g.parent) + "</select>", "3-årsmålet") +
+      "</div>" +
+      field("Målepunkt", '<input id="f-gmeasure" type="text" value="' + esc(g.maalepunkt) + '" maxlength="160" placeholder="fx 50 betalende kunder 31. december">',
+            "valgfri: hvordan ved du, at målet er nået?") +
+      (linked.length ? '<p class="hint">Projekter: ' + linked.map(function (p) { return esc(p.name); }).join(", ") + "</p>" : ""),
+      function () {
+        var title = val("f-gtitle"), fra = val("f-gfra"), dato = val("f-gdato"), parent = val("f-gparent");
+        if (!title) return ["f-gtitle", "Målet skal have en tekst."];
+        if (!isMonth(fra)) return ["f-gfra", "Vælg den måned, tidslinjen starter."];
+        if (!isDate(dato)) return ["f-gdato", "Vælg datoen, målet skal være nået."];
+        if (dato.slice(0, 7) < fra) return ["f-gdato", "Målet skal være nået efter starten."];
+        if (!byId(goals3(), parent)) return ["f-gparent", "Vælg det 3-årsmål, 1-årsmålet hører under."];
+        ensureGoals();
+        var o = isNew ? { id: slug("m1-" + title, allGoalIds()) } : g;
+        o.title = title; o.fra = fra; o.dato = dato; o.aar = Number(dato.slice(0, 4)); o.parent = parent; o.maalepunkt = val("f-gmeasure");
+        if (isNew) DATA.maal1.push(o);
+        return null;
+      },
+      isNew ? null : function () {
+        if (linked.length) return plural(linked.length, "projekt", "projekter") + " hjælper „" + g.title + "“. Flyt dem til et andet mål først.";
+        linkedK.forEach(function (k) { delete k.goal; });
+        DATA.maal1 = goals1().filter(function (x) { return x.id !== g.id; });
+        return null;
+      }, "1-årsmålet „" + g.title + "“");
+  }
+
+  function editKpi(id) {
+    var isNew = !id;
+    var k = isNew ? { name: "", enhed: "", retning: "op", samles: "sum", goal: "", standard: "", maal: {}, faktisk: {} } : byId(kpiList(), id);
+    if (!k) return;
+    var ms = GL.months(GOALYEAR);
+    var monthFields = ms.map(function (m, i) {
+      var own = k.maal && k.maal[m] != null ? k.maal[m] : "";
+      return '<label class="frow"><span class="flab">' + MONTH_LONG[i] + '</span><input id="f-km-' + m + '" type="number" step="any" value="' + esc(own) + '" placeholder="standard"></label>';
+    }).join("");
+    var nOwn = ms.filter(function (m) { return k.maal && k.maal[m] != null; }).length;
+    var kCur = TODAY_ISO.slice(0, 7);
+    var kPrev = (NOW.getMonth() === 0 ? NOW.getFullYear() - 1 + "-12" : NOW.getFullYear() + "-" + String(NOW.getMonth()).padStart(2, "0"));
+    openDialog(isNew ? "Ny KPI" : "Rediger KPI",
+      '<div class="fgrid">' +
+        field("Navn", '<input id="f-kname" type="text" value="' + esc(k.name) + '" maxlength="60" placeholder="fx Leads">') +
+        field("Enhed", '<input id="f-kunit" type="text" value="' + esc(k.enhed) + '" maxlength="20" placeholder="fx stk., kr., %">') +
+      "</div>" +
+      '<div class="fgrid">' +
+        field("Mål pr. måned", '<input id="f-kstd" type="number" step="any" value="' + esc(k.standard == null ? "" : k.standard) + '">', "standarden for hver måned") +
+        field("Retning", '<select id="f-kdir">' + opts([{ v: "op", t: "Mere er bedre" }, { v: "ned", t: "Mindre er bedre" }], k.retning === "ned" ? "ned" : "op") + "</select>") +
+      "</div>" +
+      '<div class="fgrid">' +
+        field("År til dato", '<select id="f-kagg">' + opts([{ v: "sum", t: "Lægges sammen" }, { v: "gennemsnit", t: "Gennemsnit" }, { v: "seneste", t: "Seneste måned" }], k.samles || "sum") + "</select>",
+              "leads lægges sammen, en rate er et gennemsnit") +
+        field("Måler 1-årsmålet", goalSelect("f-kgoal", k.goal || "", [{ v: "", t: "— intet mål —" }]), "valgfri") +
+      "</div>" +
+      '<div class="fgrid">' + [kCur, kPrev].map(function (m, i) {
+        var v = k.faktisk && k.faktisk[m] != null ? k.faktisk[m] : "";
+        return field("Faktisk i " + MONTH_LONG[+m.slice(5, 7) - 1].toLowerCase() + " " + m.slice(0, 4),
+          '<input id="f-kact' + i + '" type="number" step="any" value="' + esc(v) + '" placeholder="—">', i ? "" : "kan også tastes i tabellen");
+      }).join("") + "</div>" +
+      '<label class="gcal mb-3"><input type="checkbox" id="f-ktop"' + (k.top || isNew ? " checked" : "") + "><span>Vis som boks øverst på Mål</span></label>" +
+      '<details class="hist"' + (nOwn ? " open" : "") + "><summary><b>Afvigende mål i " + GOALYEAR + "</b>" + (nOwn ? ' <span class="num">' + nOwn + "</span>" : "") +
+        '</summary><p class="hint mb-3">Fx et højere mål i højsæsonen. Tomme måneder bruger standarden.</p><div class="fgrid kmonths">' + monthFields + "</div></details>",
+      function () {
+        var name = val("f-kname");
+        if (!name) return ["f-kname", "KPI'en skal have et navn."];
+        var std = val("f-kstd").replace(",", ".");
+        if (std === "" || !isFinite(parseFloat(std))) return ["f-kstd", "Skriv målet pr. måned som et tal."];
+        ensureGoals();
+        var o = isNew ? { id: slug("kpi-" + name, allGoalIds()), maal: {}, faktisk: {} } : k;
+        o.name = name; o.enhed = val("f-kunit"); o.standard = parseFloat(std);
+        o.retning = val("f-kdir"); o.samles = val("f-kagg");
+        var goal = val("f-kgoal");
+        if (goal) o.goal = goal; else delete o.goal;
+        if (dlg.querySelector("#f-ktop").checked) o.top = true; else delete o.top;
+        if (!o.faktisk || typeof o.faktisk !== "object") o.faktisk = {};
+        [kCur, kPrev].forEach(function (m, i) {
+          var v = val("f-kact" + i).replace(",", ".");
+          if (v === "" || !isFinite(parseFloat(v))) delete o.faktisk[m]; else o.faktisk[m] = parseFloat(v);
+        });
+        if (!o.maal || typeof o.maal !== "object") o.maal = {};
+        ms.forEach(function (m) {
+          var v = val("f-km-" + m).replace(",", ".");
+          if (v === "" || !isFinite(parseFloat(v)) || parseFloat(v) === o.standard) delete o.maal[m];
+          else o.maal[m] = parseFloat(v);
+        });
+        if (isNew) DATA.kpier.push(o);
+        return null;
+      },
+      isNew ? null : function () {
+        DATA.kpier = kpiList().filter(function (x) { return x.id !== k.id; });
+        return null;
+      }, "KPI'en „" + k.name + "“");
+  }
+
+  // Et tal med KPI'ens enhed: "2,4 %", "1.250 kr."
+  function kpiVal(k, v) {
+    if (v == null) return "—";
+    var u = String(k.enhed || "").trim();
+    return fmtNum(v) + (u === "%" ? " %" : u ? " " + u : "");
+  }
+  function toneClass(t) { return t === "good" ? "s-faerdig" : t === "warn" ? "s-ukendt" : t === "crit" ? "s-blokeret" : ""; }
+
+  // KPI'er som bokse øverst (Kasper, 2026-11-29: "CTR, AOV og genkøb"). Kun dem med "Vis som boks øverst".
+  // Klik åbner KPI'en, hvor tallet for måneden også kan tastes.
+  function kpiBoxes(year) {
+    var list = kpiList().filter(function (k) { return k.top; });
+    if (!list.length) return "";
+    var cur = TODAY_ISO.slice(0, 7), how = { sum: "år til dato", gennemsnit: "gennemsnit i år", seneste: "seneste måned" };
+    return '<div class="stats wide kpis">' + list.map(function (k) {
+      var y = GL.kpiYtd(k, year, TODAY_ISO);
+      var ms = GL.months(year).filter(function (m) { return m <= cur && GL.kpiActual(k, m) != null; });
+      var last = ms.length ? GL.kpiMonth(k, ms[ms.length - 1]) : null;
+      return '<button class="card stat" data-act="kpi" data-id="' + esc(k.id) + '" type="button" title="Ret KPI\'en og tast månedens tal">' +
+        '<span class="stat-k">' + esc(k.name) + " · " + how[y.how] + "</span>" +
+        '<span class="stat-v num">' + esc(kpiVal(k, y.actual)) + "</span>" +
+        (y.ratio != null ? '<span class="spill ' + toneClass(y.tone) + '">' + pct(y.ratio) + " af mål</span>" : '<span class="spill">Intet tal endnu</span>') +
+        '<span class="stat-s">Mål ' + esc(kpiVal(k, y.target != null ? y.target : GL.kpiTarget(k, cur))) +
+          (last ? " · " + MONTH_SHORT[+last.month.slice(5, 7) - 1] + " <b>" + esc(kpiVal(k, last.actual)) + "</b>" : "") + "</span></button>";
+    }).join("") + "</div>";
+  }
+
+  // Alle mål på én gang (Kasper, 2026-11-29: "redigere alle mål og tilføje nye på en gang"). Ændringerne
+  // samles i en kladde i dialogen og skrives først i data, når man trykker Gem.
+  function editAllGoals() {
+    var year = NOW.getFullYear();
+    var d = { m3: clone(goals3()), m1: clone(goals1()), k: clone(kpiList()) };
+    var fresh = {};
+    var ids = function () { return d.m3.concat(d.m1, d.k).map(function (x) { return x.id; }).concat(allGoalIds()); };
+    var find = function (list, id) { return d[list].filter(function (x) { return x.id === id; })[0]; };
+    function readForm() {
+      Array.prototype.forEach.call(dlg.querySelectorAll("[data-ga]"), function (el) {
+        var o = find(el.getAttribute("data-ga"), el.getAttribute("data-id")), f = el.getAttribute("data-f");
+        if (!o) return;
+        if (el.type === "checkbox") { if (el.checked) o[f] = true; else delete o[f]; }
+        else if (el.type === "number") { var v = el.value.trim().replace(",", "."); if (v === "" || !isFinite(parseFloat(v))) delete o[f]; else o[f] = parseFloat(v); }
+        else o[f] = el.value.trim();
+      });
+    }
+    function inp(list, o, f, attrs) {
+      return '<input data-ga="' + list + '" data-id="' + esc(o.id) + '" data-f="' + f + '" ' + attrs + ' value="' + esc(o[f] == null ? "" : o[f]) + '">';
+    }
+    function del(list, o, label) {
+      return '<button class="icon-btn" data-gadel="' + list + '" data-id="' + esc(o.id) + '" type="button" aria-label="Slet ' + esc(label) + '" title="Slet">' + icon("x") + "</button>";
+    }
+    function body() {
+      var h = '<p class="hint mb-3">Ret, tilføj og slet. Intet gemmes, før du trykker Gem.</p>' +
+        '<section class="ga-sec"><h4>3-årsmål og de aktuelle 1-årsmål</h4>';
+      d.m3.forEach(function (g3) {
+        h += '<div class="ga-row ga-3">' + icon("flag") +
+          inp("m3", g3, "title", 'type="text" maxlength="120" aria-label="3-årsmål" placeholder="Hvor vil du være om tre år?"') +
+          inp("m3", g3, "til", 'type="number" min="2000" max="2100" step="1" aria-label="Nås senest, år" placeholder="År"') + del("m3", g3, g3.title || "3-årsmålet") + "</div>";
+        d.m1.filter(function (g) { return g.parent === g3.id && GL.isCurrentGoal(g, TODAY_ISO); }).forEach(function (g) {
+          h += '<div class="ga-row ga-1"><span class="ga-pipe" aria-hidden="true"></span>' +
+            inp("m1", g, "title", 'type="text" maxlength="120" aria-label="1-årsmål under ' + esc(g3.title) + '" placeholder="1-årsmål"') +
+            inp("m1", g, "maalepunkt", 'type="text" maxlength="160" aria-label="Målepunkt" placeholder="Målepunkt (valgfri)"') +
+            inp("m1", g, "dato", 'type="date" aria-label="Skal være nået" title="Skal være nået"') + del("m1", g, g.title || "1-årsmålet") + "</div>";
+        });
+        h += '<button class="sf-inline ga-add1" data-gaadd="m1" data-parent="' + esc(g3.id) + '" type="button">+ 1-årsmål (12 måneder frem)</button>';
+      });
+      h += '<p><button class="btn" data-gaadd="m3" type="button">+ 3-årsmål</button></p></section>' +
+        '<section class="ga-sec"><h4>KPI\'er</h4>' +
+        (d.k.length ? '<div class="ga-row ga-k ga-head" aria-hidden="true"><span>Navn</span><span>Enhed</span><span>Mål pr. måned</span><span>Boks</span><span></span></div>' : "");
+      d.k.forEach(function (k) {
+        h += '<div class="ga-row ga-k">' +
+          inp("k", k, "name", 'type="text" maxlength="60" aria-label="KPI" placeholder="fx CTR"') +
+          inp("k", k, "enhed", 'type="text" maxlength="20" aria-label="Enhed" placeholder="fx %"') +
+          inp("k", k, "standard", 'type="number" step="any" aria-label="Mål pr. måned"') +
+          '<label class="gcal" title="Vis som boks øverst"><input type="checkbox" data-ga="k" data-id="' + esc(k.id) + '" data-f="top"' + (k.top ? " checked" : "") + ">" +
+            '<span class="sr-only">Vis ' + esc(k.name || "KPI'en") + " som boks øverst</span></label>" + del("k", k, k.name || "KPI'en") + "</div>";
+      });
+      return h + '<p><button class="btn" data-gaadd="k" type="button">+ KPI</button></p>' +
+        '<p class="hint mt-4">Retning, år til dato, mål for enkelte måneder og hvilket 1-årsmål en KPI måler, rettes ved at klikke på KPI\'en på siden.</p></section>';
+    }
+    function paint(focusId) {
+      dlg.querySelector("#ga-body").innerHTML = body();
+      dlg.querySelector("#d-err").textContent = "";
+      var f = focusId && dlg.querySelector('[data-id="' + focusId + '"][data-f="' + (focusId.indexOf("kpi-") === 0 ? "name" : "title") + '"]');
+      if (f) f.focus();
+    }
+
+    openDialog("Rediger mål", '<div id="ga-body">' + body() + "</div>", function () {
+      readForm();
+      // Nye rækker, der aldrig blev skrevet i, forsvinder i stilhed
+      ["m3", "m1", "k"].forEach(function (l) {
+        d[l] = d[l].filter(function (x) { return !(fresh[x.id] && !String(x[l === "k" ? "name" : "title"] || "").trim()); });
+      });
+      d.m1 = d.m1.filter(function (g) { return d.m3.some(function (x) { return x.id === g.parent; }) || !fresh[g.id]; });
+      paint();   // så det, man ser, er det, der bliver tjekket
+      var noText = d.m3.concat(d.m1).filter(function (x) { return !String(x.title || "").trim(); })[0];
+      if (noText) return "Et mål mangler en tekst. Skriv den, eller slet rækken.";
+      var noName = d.k.filter(function (k) { return !String(k.name || "").trim(); })[0];
+      if (noName) return "En KPI mangler et navn. Skriv det, eller slet rækken.";
+      var noStd = d.k.filter(function (k) { return k.standard == null; })[0];
+      if (noStd) return "KPI'en „" + noStd.name + "“ mangler et mål pr. måned.";
+      var m1ids = {};
+      d.m1.forEach(function (g) { m1ids[g.id] = true; });
+      d.k.forEach(function (k) { if (k.goal && !m1ids[k.goal]) delete k.goal; });
+      d.m1.forEach(function (g) { if (isDate(g.dato)) g.aar = Number(g.dato.slice(0, 4)); });
+      ensureGoals();
+      DATA.maal3 = d.m3; DATA.maal1 = d.m1; DATA.kpier = d.k;
+      return null;
+    });
+    dlg.classList.add("wide");
+    dlg.querySelector("#ga-body").addEventListener("click", function (e) {
+      var add = e.target.closest("[data-gaadd]"), rm = e.target.closest("[data-gadel]");
+      if (!add && !rm) return;
+      readForm();
+      if (add) {
+        var l = add.getAttribute("data-gaadd"), o;
+        if (l === "m3") o = { id: slug("m3-nyt", ids()), title: "", til: year + 3 };
+        else if (l === "m1") o = Object.assign({ id: slug("m1-nyt", ids()), title: "", parent: add.getAttribute("data-parent"), maalepunkt: "" }, GL.defaultPeriod(TODAY_ISO));
+        else o = { id: slug("kpi-ny", ids()), name: "", enhed: "", retning: "op", samles: "sum", top: true, maal: {}, faktisk: {} };
+        fresh[o.id] = true;
+        if (l === "m1") {
+          // Lige efter de andre 1-årsmål under samme 3-årsmål, så rækkefølgen følger det, man ser
+          var at = -1;
+          d.m1.forEach(function (g, i) { if (g.parent === o.parent) at = i; });
+          if (at < 0) d.m1.push(o); else d.m1.splice(at + 1, 0, o);
+        } else d[l].push(o);
+        paint(o.id);
+        return;
+      }
+      var list = rm.getAttribute("data-gadel"), id = rm.getAttribute("data-id"), x = find(list, id);
+      var err = "";
+      if (list === "m3" && d.m1.some(function (g) { return g.parent === id; })) {
+        err = "„" + (x.title || "3-årsmålet") + "“ har 1-årsmål. Slet dem først (også dem i andre år).";
+      } else if (list === "m1" && DATA.projects.some(function (p) { return p.goal === id; })) {
+        err = "Projekter hjælper „" + (x.title || "1-årsmålet") + "“. Flyt dem til et andet mål først.";
+      }
+      if (err) { dlg.querySelector("#d-err").textContent = err; return; }
+      d[list] = d[list].filter(function (y) { return y.id !== id; });
+      paint();
+    });
+  }
+
+  function goalsClick(a, el) {
+    if (a === "goalsall") { editAllGoals(); return true; }
+    if (a === "goalyear") {
+      var d = Number(el.getAttribute("data-d"));
+      GOALYEAR = d ? GOALYEAR + d : NOW.getFullYear();
+      route(); return true;
+    }
+    if (a === "goalfilter") {
+      GOALFILTER = el.getAttribute("data-v");
+      try { localStorage.setItem("mos-goalfilter", GOALFILTER); } catch (e) {}
+      route(); return true;
+    }
+    if (a === "newgoal3") { editGoal3(null); return true; }
+    if (a === "goal3") { editGoal3(el.getAttribute("data-id")); return true; }
+    if (a === "newgoal1") { editGoal1(null, { parent: el.getAttribute("data-parent") }); return true; }
+    if (a === "goal1") { editGoal1(el.getAttribute("data-id")); return true; }
+    if (a === "newkpi") { editKpi(null); return true; }
+    if (a === "kpi") { editKpi(el.getAttribute("data-id")); return true; }
+    if (a === "goalfix") { editProject(el.getAttribute("data-id")); return true; }
+    if (a === "goalproj") { editProject(null, { goal: el.getAttribute("data-id") }); return true; }
+    if (a === "goalsfirst") { dlg.close(); location.hash = "maal"; return true; }
+    return false;
   }
 
   /* ----- Rutiner-siden ----- */
@@ -4019,6 +4738,7 @@
     else if (h === "rutiner") renderRoutines();
     else if (h === "kalender") renderCalendarPage();
     else if (h === "projekter") renderProjects();
+    else if (h === "maal") renderGoals();
     else if (!h || h === "kapacitet" || !projById(h)) renderCapacity();
     else render(h);
 
@@ -4128,7 +4848,7 @@
   var FC = null;
   var FC_LOAD = null;
   function loadForecastModule() {
-    if (!FC_LOAD) FC_LOAD = import("./lib/forecast.mjs").then(function (m) { FC = m; return m; }, function (e) {
+    if (!FC_LOAD) FC_LOAD = Promise.all([import("./lib/forecast.mjs"), import("./lib/goals.mjs")]).then(function (m) { FC = m[0]; GL = m[1]; return m[0]; }, function (e) {
       FC_LOAD = null;
       var err = new Error("Prognosemodulet kunne ikke hentes (" + (e && e.message ? e.message : e) + ").");
       err.status = 0;
@@ -4149,8 +4869,11 @@
         loadDraft();
         // Rutiner: læg dagens og ugens tasks ind (gemmes med det samme, hvis intet andet er ugemt)
         var made = materializeRoutines();
+        // Mål (M19): husk projekternes første deadline og dagen, de blev nået
+        var stamped = GL.stampProjects(DATA, TODAY_ISO);
         if (made && !dirty) save(false, "Rutiner: " + plural(made, "ny opgave", "nye opgaver") + " er lagt ind.");
-        else if (made) saveDraft();
+        else if (stamped && !dirty) save(false, "Projekter: første deadline og dato for nået er husket.");
+        else if (made || stamped) saveDraft();
         route();
       } catch (err) {
         crash(err, "Dashboardet kunne ikke tegnes", "Det skyldes næsten altid en fejl i data — bed Claude om at se på den.");

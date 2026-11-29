@@ -43,7 +43,8 @@ Til HeyOtto Studio, n8n, Claude, Cursor og andre værktøjer. Begge dele ligger 
 | `POST /ext/tasks` | `write` | Ny task. Kun `title` er krævet. Uden `project` havner den under "Uden projekt". `201` med `{ task }` |
 | `PATCH /ext/tasks/{id}` | `write` | Ret felter (ikke `project`). `{ task }` |
 | `POST /ext/tasks/{id}/comments` | `write` | `{ text }` (højst 4.000 tegn). `201` med `{ comment }` |
-| `GET /ext/projects` | `read` | `{ projects }` med antal åbne og færdige tasks |
+| `GET /ext/projects` | `read` | `{ projects }` med antal åbne og færdige tasks. Rigtige projekter har også `goal`, `goalTitle`, `goal_none`, `start`, `deadline`, `deadline_first`, `status` og `postponedDays` (M19) |
+| `GET /ext/goals` | `read` | Målene (M19): `{ today, maal3, maal1, kpier, withoutGoal }`. Hvert 1-årsmål har sine projekter med status og KPI'erne år til dato. Kan kun ændres i appen |
 | `GET /ext/routines` | `read` | `{ routines }`: hyppighed, timer, `project` og `projectName`, `occurrences` (datoerne de seneste 7 og næste 14 dage i brugerens tidszone; tom for en rutine på pause) og flowet i HeyOtto Studio: `studio_flow_id`, `studio_inputs`, `studio_toggles` (M18) |
 | `GET /ext/sprints?project=` | `read` | `{ sprints }`: `project`, `month`, `goal` |
 | `POST /ext/sprints` | `write` | `{ project, month: "ÅÅÅÅ-MM", goal }`. `409`, hvis projektet har en sprint den måned. `201` med `{ sprint }` |
@@ -87,6 +88,7 @@ Streamable HTTP, stateless: hver POST er én JSON-RPC-besked, og svaret er JSON.
 | `list_tasks` | `read` | read | Åbne tasks. Filtre: `status`, `project`, `due_before`, `include_done` |
 | `get_task` | `read` | read | Én task (`id`) med noter og kommentarer |
 | `list_projects` | `read` | read | Projekter med åbne og færdige tasks |
+| `list_goals` | `read` | read | Mål, projekter pr. mål med status, KPI'er og projekter uden mål (M19) |
 | `list_routines` | `read` | read | Rutiner |
 | `get_forecast` | `read` | read | Alarmer, tasks i risiko (`risiko`, `stramt`, `over`, `mangler`) og kapaciteten de næste 12 uger |
 | `create_task` | `write` | write | Ny task (`title` krævet) |
@@ -111,7 +113,7 @@ curl -sS -X POST https://tasks-api.heyotto.win/mcp -H "Authorization: Bearer $HE
   "url": "https://tasks-api.heyotto.win/mcp",
   "auth": { "env": "HEYOTTO_TASKS_API" },
   "tools": {
-    "read": ["list_tasks", "get_task", "list_projects", "list_routines", "get_forecast"],
+    "read": ["list_tasks", "get_task", "list_projects", "list_goals", "list_routines", "get_forecast"],
     "write": ["create_task", "update_task", "add_comment"],
     "never": []
   }

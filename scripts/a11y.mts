@@ -14,7 +14,7 @@ import { join } from "node:path";
 
 const BASE = process.env.BASE || "http://127.0.0.1:8790/";
 const AXE = "https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js";
-const VIEWS = ["kapacitet", "kalender", "tasks", "projekter", "nyt-website", "rutiner", "otto", "indbakke", "omplan", "versioner", "claude"];
+const VIEWS = ["kapacitet", "maal", "kalender", "tasks", "projekter", "nyt-website", "rutiner", "otto", "indbakke", "omplan", "versioner", "claude"];
 const exe = [process.env.CHROME, "C:/Program Files/Google/Chrome/Application/chrome.exe",
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "/usr/bin/google-chrome"].filter(Boolean).find((b) => existsSync(b!)) as string;
 if (!exe) throw new Error("Fandt hverken Chrome eller Edge. Sæt CHROME=<sti>.");

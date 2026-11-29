@@ -11,7 +11,8 @@ const U = "http://127.0.0.1:8799";
 const PASSWORD = "en-lang-test-adgangskode";
 
 // Kontrakten med Studio (heyotto-studio M43). Ændres den, skal Studios config ændres samtidig.
-const READ_TOOLS = ["list_tasks", "get_task", "list_projects", "list_routines", "get_forecast"];
+// M19 tilføjede list_goals: Studios studio.config.json skal have den under "read".
+const READ_TOOLS = ["list_tasks", "get_task", "list_projects", "list_goals", "list_routines", "get_forecast"];
 const WRITE_TOOLS = ["create_task", "update_task", "add_comment"];
 
 async function setup() {

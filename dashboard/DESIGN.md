@@ -79,6 +79,11 @@ Byg med disse. Klassenavnene i backticks testes: de skal findes i `app.css`.
 | Kort med tal | `.stats` > `.stat` med `.stat-k` (etiket), `.stat-v` (tal), `.stat-s` (forklaring) og evt. `ring()` | nøgletal; tallet er rigtige data, aldrig pynt |
 | Gruppe med farve og antal | `.grp`, `.grp-hd` med `.grp-mk` (farvemærke), `h2` og `.grp-n` (antal) | "Over deadline 1", "I dag 2" |
 | Tabel i kort | `.ttable`, `.trh` (kolonnehoved), `.trow2` (række) | Opgave · Projekt · Status · Timer · Deadline |
+| Månedstabel | `.mtable-scroll` > `.mtable` (rigtig `<table>`), felter `.mt-in`, mål `.mt-goal`, celleflade `.mt-good` / `.mt-warn` / `.mt-crit` / `.mt-miss` | tal pr. måned, der tastes i cellen (KPI'er på Mål). Første kolonne står fast ved vandret rul |
+| Tal over hele bredden | `.stats.wide` (+ `.kpis` for KPI-bokse: to pr. række på mobil) | tre `.stat` side om side øverst på en side (Mål); `.stats` alene står i en kolonne (Kapacitet) |
+| Målet som tidslinje | `.road-goal` med `.road-hd`, `.tl` (`--n` måneder) > `.tl-cols` (gitter, `.tl-nowcol` = denne måned) med `.tcard.tl-card` (starter i sin måned, op til to måneder bred), `.tl-track` (`.road-line`, `.road-done`, `.tl-now`), `.tl-ticks`, `.tl-ends` (`.road-node`) | et 1-årsmål er én tidslinje over sin periode med flaget til sidst; projekterne står som kort i den måned, de skal være færdige (Mål). Projekter har ikke hver deres bjælke her |
+| Bred dialog med rækker | `#editor.wide`, `.ga-sec`, `.ga-row` (`.ga-3`, `.ga-1`, `.ga-k`) | mange ting rettet på én gang ("Rediger mål"); ellers én ting pr. dialog |
+| Tidslinje | `.gantt-scroll` > `.gantt` med `.g-bar` + statusklasse, `.g-diamond` (deadline), `.g-diamond.first` (første deadline, når den er flyttet) og `.legend` | opgaver på et projekt og projekter under et mål |
 | Kort på tavlen | `.tcard` (+ `.st-blokeret` skravering, `.st-droppet` stiplet) | kanban og små kort i kort |
 | Projektkort | `.pboxes` > `.pbox` | grid af projekter med ring og tal |
 | Banner | `.banner` + `.banner-info` / `.banner-warn`, knapper i `.banner-acts` | noget, man skal vide om hele siden |
@@ -101,7 +106,7 @@ Byg med disse. Klassenavnene i backticks testes: de skal findes i `app.css`.
 |---|---|---|
 | Knap | `.btn`, `.btn.primary` (én pr. område), `.btn.danger` | tekst siger hvad der sker: "Opret sprint", ikke "OK" |
 | Ikonknap | `.icon-btn` + `icon(navn)` | altid `aria-label` |
-| Ikoner | `icon(navn)` fra `ICON` i `index.html` | streg 1,8 i et 24-felt, runde ender. Nyt ikon tilføjes i `ICON` i samme stil, ingen emoji |
+| Ikoner | `icon(navn)` fra `ICON` i `index.html` | streg 1,8 i et 24-felt, runde ender. Nyt ikon tilføjes i `ICON` i samme stil, ingen emoji. `flag` = mål (sidebaren, målet på et projekt) |
 | Værktøjslinje | `.toolbar` med `.tviews` > `.tvchip` (visninger med antal) og `.tsearch` | over lister: visninger, filtre, søg, "+ Ny" |
 | Segmenteret kontrol | `.seg-ctl` med `button[aria-pressed]` | to til fire gensidigt udelukkende valg |
 | Filterchips | `.chips` > `.chip` | filtre med antal |

@@ -26,7 +26,8 @@ HeyOtto Tasks is Kasper's project and capacity app on Cloudflare Workers. The ap
 |---|---|
 | `GET /ext/tasks` | open tasks. Filters: `status`, `project`, `due_before=YYYY-MM-DD`, `include_done=true` |
 | `GET /ext/tasks/:id` | one task, with `note` and `comments` |
-| `GET /ext/projects` | `id, name, kind, tagline, openTasks, doneTasks` |
+| `GET /ext/projects` | `id, name, kind, tagline, openTasks, doneTasks`; real projects also `goal, goalTitle, goal_none, start, deadline, deadline_first, status, postponedDays` |
+| `GET /ext/goals` | 3-year goals (`maal3`), 1-year goals (`maal1`) with their projects and status, KPIs with targets and actuals per month, projects without a goal (read only here; goals are edited in the app) |
 | `GET /ext/sprints?project=` | `project, month, goal` |
 | `GET /ext/routines` | recurring tasks (read only here) |
 | `GET /ext/calendar` | `{ snapshot }`: meetings from Kasper's connected Google accounts, 7 days back to 12 weeks ahead. `null` = nothing connected: say so rather than guessing at meetings |

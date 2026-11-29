@@ -103,7 +103,10 @@ export function emptyData() {
     ],
     sprints: [],
     tasks: [],
-    rutiner: []
+    rutiner: [],
+    maal3: [],
+    maal1: [],
+    kpier: []
   };
 }
 
@@ -230,6 +233,17 @@ export function checkData(d: any): string | null {
   if (d.rutiner !== undefined && (!Array.isArray(d.rutiner) ||
       d.rutiner.some((r: any) => !r || typeof r.id !== "string" || !r.id || typeof r.name !== "string"))) {
     return "data.rutiner skal være en liste, og hver rutine skal have et id og et navn.";
+  }
+  // Mål (M19, kan mangle i ældre data). Et projekt uden mål afvises ikke her: det er appens tjek,
+  // så gamle projekter stadig kan gemmes.
+  for (const [k, name, what] of [["maal3", "title", "3-årsmål"], ["maal1", "title", "1-årsmål"], ["kpier", "name", "KPI"]] as const) {
+    if (d[k] !== undefined && (!Array.isArray(d[k]) ||
+        d[k].some((g: any) => !g || typeof g.id !== "string" || !g.id || typeof g[name] !== "string"))) {
+      return `data.${k} skal være en liste, og hvert ${what} skal have et id og et navn.`;
+    }
+  }
+  if (Array.isArray(d.kpier) && d.kpier.some((k: any) => [k.maal, k.faktisk].some((o) => o !== undefined && (!o || typeof o !== "object" || Array.isArray(o))))) {
+    return "En KPI's maal og faktisk skal være objekter med måneder som nøgler.";
   }
   return null;
 }

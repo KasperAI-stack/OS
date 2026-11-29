@@ -23,7 +23,7 @@ const BROWSERS = [
   "/usr/bin/google-chrome", "/usr/bin/chromium"
 ].filter(Boolean) as string[];
 
-const VIEWS = ["kapacitet", "tasks", "tasks/uge", "projekter", "nyt-website", "rutiner", "otto", "indbakke", "omplan", "versioner", "claude", "kalender", "indstillinger", "menu", "mini"];
+const VIEWS = ["kapacitet", "maal", "tasks", "tasks/uge", "projekter", "nyt-website", "rutiner", "otto", "indbakke", "omplan", "versioner", "claude", "kalender", "indstillinger", "menu", "mini"];
 const SIZES = [
   { name: "lys-1440", w: 1440, h: 1000, dark: false, mobile: false },
   { name: "moerk-1440", w: 1440, h: 1000, dark: true, mobile: false },

@@ -18,6 +18,7 @@ import { HttpError, readData, saveData } from "./api.mts";
 import { readSnapshot } from "./google.mts";
 import { readSettings } from "./agent/store.mts";
 import { addDays, alerts as computeAlerts, forecast, localIso, occurrences } from "../dashboard/lib/forecast.mjs";
+import { goalsOverview, isRealProject, lists, projectState } from "../dashboard/lib/goals.mjs";
 import { wall, zonedSnapshot } from "./zone.mts";
 import { scrub, verifyToken, type ApiToken, type Scope } from "./tokens.mts";
 import type { Platform } from "./platform.mts";
@@ -221,15 +222,40 @@ export async function addComment(store: Store, by: string, id: string, raw: unkn
   return result;
 }
 
+// Prognosens tasks og dagen i brugerens tidszone: projektets status (M19) bruger dem til "i risiko"
+async function forecastNow(store: Store, data: any) {
+  const tz = (await readSettings(store as any)).tz;
+  const local = wall(new Date(), tz);
+  const fc: any = forecast(data, zonedSnapshot(await readSnapshot(store), tz), local);
+  return { fc, today: fc.today as string };
+}
+
 export async function listProjects(store: Store) {
   const data = await readData(store);
+  const { fc, today } = await forecastNow(store, data);
+  const goals = new Map(lists(data).maal1.map((g: any) => [g.id, g.title]));
   return data.projects.map((p: any) => {
     const tasks = data.tasks.filter((t: any) => t.project === p.id);
-    return {
+    const out: Record<string, unknown> = {
       id: p.id, name: projectName(data, p.id), kind: p.kind || "projekt", tagline: p.tagline || "",
       openTasks: tasks.filter(isOpen).length, doneTasks: tasks.length - tasks.filter(isOpen).length
     };
+    if (isRealProject(p)) {
+      const s = projectState(p, tasks, fc.tasks, today);
+      Object.assign(out, {
+        goal: p.goal || "", goalTitle: goals.get(p.goal) || "", goal_none: p.goal ? "" : String(p.goal_none || ""),
+        start: p.start || "", deadline: s.deadline, deadline_first: s.first, status: s.label, postponedDays: s.postponed
+      });
+    }
+    return out;
   });
+}
+
+// Mål (M19): 3-årsmål, 1-årsmål med projekter og KPI'er, og projekter uden mål. Kan kun ændres i appen.
+export async function listGoals(store: Store) {
+  const data = await readData(store);
+  const { fc, today } = await forecastNow(store, data);
+  return goalsOverview(data, fc.tasks, today);
 }
 
 // Rutiner med deres datoer de seneste 7 og næste 14 dage, regnet i brugerens tidszone (samme regler som
@@ -334,6 +360,11 @@ ext.post("/tasks/:id/comments", async (c) => {
 ext.get("/projects", async (c) => {
   need(c, "read");
   return c.json({ projects: await listProjects(store(c)) });
+});
+
+ext.get("/goals", async (c) => {
+  need(c, "read");
+  return c.json(await listGoals(store(c)));
 });
 
 ext.get("/routines", async (c) => {

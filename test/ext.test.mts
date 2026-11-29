@@ -142,6 +142,33 @@ test("projekter og rutiner kan læses", async () => {
   assert.deepEqual((await ext(ro, "GET", "/ext/routines")).body, { routines: [] });
 });
 
+test("mål (M19): /ext/goals og projekternes mål, deadline og status", async () => {
+  const { app, ext, ro } = await withTokens();
+  const cur = await app("GET", "/api/data");
+  const data = cur.body.data;
+  data.maal3 = [{ id: "vaekst", title: "Vækst", til: 2029 }];
+  data.maal1 = [{ id: "kunder", title: "50 kunder", aar: 2027, parent: "vaekst" }];
+  data.kpier = [{ id: "leads", name: "Leads", goal: "kunder", standard: 40, faktisk: { "2027-01": 30 } }];
+  data.projects.push({ id: "web", name: "Web", kind: "projekt", goal: "kunder", deadline: "2027-03-01", deadline_first: "2027-02-01" },
+                     { id: "lov", name: "Lov", kind: "projekt", goal_none: "Lovkrav" });
+  data.tasks.push({ id: "w1", project: "web", title: "Forside", status: "I gang" });
+  const put = await app("PUT", "/api/data", { rev: cur.body.rev, data });
+  assert.equal(put.status, 200, JSON.stringify(put.body));
+
+  const g = (await ext(ro, "GET", "/ext/goals")).body;
+  assert.equal(g.maal1[0].projects[0].id, "web");
+  assert.equal(g.maal1[0].projects[0].postponedDays, 28);
+  assert.deepEqual(g.withoutGoal.map((p: any) => [p.id, p.reason]), [["lov", "Lovkrav"]]);
+  const web = (await ext(ro, "GET", "/ext/projects")).body.projects.find((p: any) => p.id === "web");
+  assert.equal(web.goalTitle, "50 kunder");
+  assert.equal(web.deadline_first, "2027-02-01");
+  assert.ok(["Udskudt", "Ikke nået"].includes(web.status), web.status);
+
+  // Serveren afviser mål uden id, og et 1-årsmål skal have en titel
+  const bad = structuredClone(data); bad.maal1 = [{ id: "x" }];
+  assert.equal((await app("PUT", "/api/data", { rev: put.body.rev, data: bad })).status, 400);
+});
+
 test("tokenet står aldrig i lageret, i loggen eller i Historik", async () => {
   const logs: string[] = [];
   const orig = console.log;

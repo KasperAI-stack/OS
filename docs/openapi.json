@@ -66,7 +66,21 @@
     "/projects": {
       "get": {
         "operationId": "listProjects", "summary": "Projekter (read)",
-        "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "type": "object", "properties": { "projects": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "kind": { "type": "string" }, "tagline": { "type": "string" }, "openTasks": { "type": "integer" }, "doneTasks": { "type": "integer" } } } } } } } } } }
+        "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "type": "object", "properties": { "projects": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "kind": { "type": "string" }, "tagline": { "type": "string" }, "openTasks": { "type": "integer" }, "doneTasks": { "type": "integer" }, "goal": { "type": "string" }, "goalTitle": { "type": "string" }, "goal_none": { "type": "string" }, "start": { "type": "string" }, "deadline": { "type": "string" }, "deadline_first": { "type": "string" }, "status": { "type": "string" }, "postponedDays": { "type": "integer" } } } } } } } } } }
+      }
+    },
+    "/goals": {
+      "get": {
+        "operationId": "listGoals", "summary": "Mål: 3-årsmål, 1-årsmål med projekter og status, KPI'er og projekter uden mål (read)",
+        "responses": { "200": { "description": "OK", "content": { "application/json": { "schema": { "type": "object", "properties": {
+          "today": { "type": "string" },
+          "maal3": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string" }, "title": { "type": "string" }, "til": { "type": ["integer", "null"] }, "hvorfor": { "type": "string" } } } },
+          "maal1": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string" }, "title": { "type": "string" }, "aar": { "type": ["integer", "null"] }, "fra": { "type": "string", "description": "Start, ÅÅÅÅ-MM" }, "dato": { "type": "string", "description": "Hvornår målet skal være nået, ÅÅÅÅ-MM-DD" }, "parent": { "type": "string" }, "maalepunkt": { "type": "string" },
+            "projects": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "status": { "type": "string" }, "deadline": { "type": "string" }, "deadline_first": { "type": "string" }, "postponedDays": { "type": "integer" } } } },
+            "counts": { "type": "object" }, "kpis": { "type": "array", "items": { "type": "object" } } } } },
+          "kpier": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "enhed": { "type": "string" }, "retning": { "type": "string", "enum": ["op", "ned"] }, "samles": { "type": "string", "enum": ["sum", "gennemsnit", "seneste"] }, "goal": { "type": "string" }, "standard": { "type": ["number", "null"] }, "top": { "type": "boolean" }, "maal": { "type": "object" }, "faktisk": { "type": "object" } } } },
+          "withoutGoal": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "status": { "type": "string" }, "reason": { "type": "string" } } } }
+        } } } } } }
       }
     },
     "/routines": {

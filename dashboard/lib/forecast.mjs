@@ -15,6 +15,8 @@
 
    Alle datoer regnes i den lokale tidszone (browserens, eller TZ på serveren). */
 
+import { projectState, isRealProject } from "./goals.mjs";
+
 export const PRIORITIES = ["høj", "normal", "lav"];
 const PRIO_RANK = { "høj": 0, normal: 1, lav: 2 };
 const DONE = /^(færdig|faerdig|droppet)$/i;
@@ -314,6 +316,20 @@ export function alerts(data, cal, today = new Date(), fc = forecast(data, cal, t
         { week: w.start });
     }
   });
+
+  // Projekter (M19): udskudt (deadline flyttet senere end den første) og ikke nået (deadline passeret).
+  // Nøglen har deadlinen med, så en ny udskydelse giver en ny alarm.
+  for (const p of (data.projects || []).filter(isRealProject)) {
+    const s = projectState(p, (data.tasks || []).filter((t) => t.project === p.id), fc.tasks, todayIso);
+    const base = { projectId: p.id, due: s.deadline };
+    if (s.key === "ikke-naaet") {
+      add("rod", "projekt-ikke-naaet", "projekt-ikke-naaet:" + p.id + ":" + s.deadline, "Projektet " + q(p.name) + " nåede ikke sin deadline",
+        "Deadline var " + shortDate(s.deadline) + ", og " + s.open + " opgave" + (s.open === 1 ? " er" : "r er") + " ikke færdig" + (s.open === 1 ? "" : "e") + ". Flyt deadlinen, eller sæt projektet til droppet.", base);
+    } else if (s.postponed && s.key !== "naaet" && s.key !== "droppet") {
+      add("gul", "projekt-udskudt", "projekt-udskudt:" + p.id + ":" + s.deadline, "Projektet " + q(p.name) + " er udskudt",
+        "Deadline er flyttet fra " + shortDate(s.first) + " til " + shortDate(s.deadline) + " (" + s.postponed + " dage).", base);
+    }
+  }
 
   return out.sort((a, b) => b.level - a.level || String(a.due || "9").localeCompare(String(b.due || "9")));
 }

@@ -14,6 +14,27 @@ Om M16 og M16b, som gjorde HeyOtto Tasks sort-hvid og flad:
 
 > "For mig handler det ikke om, hvad der bedst passer til Tasks, men hvem der laver bedst UI/UX, vi kan låne fra."
 
+## Det Kasper har sagt (2026-11-29), om siden Mål (M19)
+
+> "er der en måde hvorpå jeg på en måde kan redigere alle mål og tilføje nye på en gang? evt. en popup"
+
+> "jeg vil gerne have kpi'er som bokse oppe i toppen også. eks. ctr, aov og genkøb (de skal også kunne redigeres)"
+
+> "'Projekter mod målene' gad jeg egentlig godt have som en tidslinje og ikke på denne måde. start og slut mål hvortil man kunne se projekterne der var planlagte for at nå målet"
+
+Det betyder i praksis:
+
+- **Ret mange ting på én gang**, når de hører sammen (alle mål): én dialog med rækker frem for én dialog pr. ting.
+- **Nøgletal står øverst som bokse**, og en boks kan klikkes for at rette den.
+- **En tidslinje skal have en retning:** start og mål som tydelige punkter, så man ser vejen frem mod målet. En tabel med en etiketkolonne (som projektets Gantt) læses ikke som en vej.
+
+Rettelse samme dag, efter at jeg havde givet hvert projekt sin egen bjælke:
+
+> "du har misforstået mig. vi har 1 års mål for virksomheden, hvor skal vi være om 1 år. dernæst skal vi kortlægge projekter henover de næste 12 måneder som skal rykke os mod det mål. dvs hvert projekt skal jo ikke have en tidslinje. målet er en tidslinje og har en række projekter"
+
+- **Målet er tidslinjen**, ikke projekterne. Et 1-årsmål gælder de næste 12 måneder (ikke kalenderåret), og projekterne står som punkter eller kort på målets tidslinje, i den måned de skal være færdige.
+- Lær: spørg ind til, hvad der er "tingen" på en tidslinje, før en eksisterende visning (Gantt) genbruges til noget nyt.
+
 ## Hans eksempler og hvad de viser
 
 Kasper pegede på monday.com (tabeller), Slack (agent i chat), ClickUp (Box-visning og belastning) og et Klaviyo-dashboard. Fællestrækkene:

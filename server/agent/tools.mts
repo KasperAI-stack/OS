@@ -14,6 +14,7 @@
    data_read og ikke data.read som i planen. */
 
 import { activeAlerts, alerts as computeAlerts, forecast, isOpen, localIso } from "../../dashboard/lib/forecast.mjs";
+import { goalsOverview } from "../../dashboard/lib/goals.mjs";
 import { readSnapshot } from "../google.mts";
 import { wall, zonedSnapshot } from "../zone.mts";
 import { readState } from "../alerts.mts";
@@ -72,7 +73,8 @@ const dataRead: Tool = {
   name: "data_read",
   cls: "read",
   description:
-    "Læser HeyOtto OS' data: projekter, sprints (denne måned og frem), opgaver (tasks), rutiner og kapacitetsmodellen. " +
+    "Læser HeyOtto OS' data: projekter, sprints (denne måned og frem), opgaver (tasks), rutiner, kapacitetsmodellen og målene " +
+    "(goals: 3-årsmål, 1-årsmål med projekter og status, KPI'er år til dato, projekter uden mål). Et projekts goal er et 1-årsmål. " +
     "Tasks i projektet med kind \"adhoc\" er tasks uden projekt. En task med routine er én forekomst af en rutine. " +
     "Som standard kun åbne opgaver. Brug project for at se ét projekt, og includeDone for også at få færdige og droppede opgaver.",
   input_schema: {
@@ -98,7 +100,9 @@ const dataRead: Tool = {
         return out;
       });
     return {
-      projects: d.projects.map((p: any) => ({ id: p.id, name: p.name, kind: p.kind || "projekt", tagline: str(p.tagline, 160) })),
+      projects: d.projects.map((p: any) => ({ id: p.id, name: p.name, kind: p.kind || "projekt", tagline: str(p.tagline, 160),
+        ...(p.goal ? { goal: p.goal } : {}), ...(p.goal_none ? { goal_none: str(p.goal_none, 300) } : {}),
+        ...(p.deadline ? { deadline: p.deadline } : {}), ...(p.deadline_first && p.deadline_first !== p.deadline ? { deadline_first: p.deadline_first } : {}) })),
       sprints: d.sprints.filter((s: any) => (!project || s.project === project) && String(s.month) >= month)
         .map((s: any) => ({ project: s.project, month: s.month, goal: str(s.goal, 300) })),
       tasks,
@@ -107,7 +111,13 @@ const dataRead: Tool = {
         id: r.id, name: r.name, every: r.every, weekday: r.weekday, monthday: r.monthday,
         hours: r.hours, project: r.project || "", active: r.active !== false
       })),
-      kapacitet: d.kapacitet
+      kapacitet: d.kapacitet,
+      // M19: målene med projekternes status. Prognosen bruges til "i risiko".
+      goals: (() => {
+        const o = goalsOverview(d, forecast(d, null, wall(ctx.now, ctx.tz)).tasks, localIso(wall(ctx.now, ctx.tz)));
+        return { maal3: o.maal3, maal1: o.maal1, withoutGoal: o.withoutGoal,
+          kpier: o.kpier.map((k: any) => ({ id: k.id, name: k.name, enhed: k.enhed, goal: k.goal, standard: k.standard })) };
+      })()
     };
   }
 };
