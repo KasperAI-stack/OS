@@ -1,14 +1,15 @@
-/* HeyOtto Tasks — stilark (M16).
-   Designsystem: Hey Otto (brand/hey-otto/guidelines.md). Sort, grå og hvid bærer appen.
-   Ingen gradienter og ingen lilla flader: lilla (rosé i mørkt) findes kun i fokusringen
-   og i Otto-figuren. Primærfarven er blæk. Én signalfarve (rød) bruges kun til blokeret,
-   overskredet og overbooket.
+/* HeyOtto Tasks — stilark (M16, M17).
+   Designsystemet står i dashboard/DESIGN.md: læs det, før en ny feature bygges, og byg af
+   komponenterne der. Reglerne testes af test/design.test.mts (npm test, også før deploy).
+   Kort: tonet side med hvide kort; farve kun med betydning (status, projekt, tidstype);
+   primærfarven er blæk; rød kun til blokeret, overskredet og overbooket; ingen dekorative
+   gradienter og ingen lilla på store flader.
 
    Ordnet pr. komponent, ikke pr. iteration:
      1  Tokens          farver, typeskala, afstandsskala, former
      2  Grundlag        body, overskrifter, fokus, ikoner, hjælpeklasser
      3  Skal            sidebar, hovedkolonne, mobilens fanebjælke og skuffe
-     4  Sidehoved og sektioner   .phead, .card/.sec som linjer med plus-mærker, ét panel
+     4  Sidehoved og sektioner   .phead, .card, ét .panel, bannere
      5  Kontroller      knapper, felter, segmenteret kontrol, chips, mærker
      6  Kapacitet       ugen som beholder, bjælken, opgaverne, ugeloggen
      7  Projekt         sprint, kanban, øvrige sprints, tidslinje (Gantt)
@@ -18,8 +19,11 @@
      11 Beskeder, login, tomme visninger
      12 Medieforespørgsler: smalle skærme, berøring, print, reduceret bevægelse
 
-   Regler: skriftstørrelser kun fra --fs-*, afstande helst fra --s-*. Etiketter står i
-   almindelige store og små bogstaver (ingen text-transform: uppercase). */
+     13–15 M17-komponenter, Projekter/Rutiner/Assistenten, sidebaren
+
+   Regler: skriftstørrelser kun fra --fs-*, farver kun som tokens (lyst og mørkt), afstande
+   helst fra --s-*. Etiketter står i almindelige store og små bogstaver (uppercase kun på
+   ::first-letter). Ny CSS i det afsnit, komponenten hører til. */
 
 /* ======================= 1 Tokens ======================= */
 
@@ -38,6 +42,8 @@
   --fs-small: 13px;     /* meta, hjælpetekst, kolonnehoveder, etiketter */
   --fs-nav: 14px;       /* sidebarens punkter: roligt ved siden af ikonerne */
   --fs-micro: 11px;     /* kun inde i grafik: Gantt, kalenderens timer */
+  --fs-stat: 28px;      /* tallet i et kort med tal (.stat-v) */
+  --fs-count: 12px;     /* antal ved sidebarens punkter */
   --fs-field: 16px;     /* felter på berøringsskærme (iOS zoomer under 16 px) */
   /* På smalle skærme bliver display og h1 mindre (se 12); trinene er de samme */
 
@@ -50,6 +56,7 @@
   --sunken: #F4F2F8;        /* sænkede felter i kort: bjælkens spor, tavlens kolonner */
   --card-edge: #E9E6F0;
   --sh-card: 0 1px 2px rgba(15,14,19,0.05), 0 8px 24px -14px rgba(15,14,19,0.18);
+  --sh-tcard: 0 1px 2px rgba(15,14,19,0.06); /* kort på tavlen: lavere end --sh-card */
   --r-box: 18px;
   /* Status: lys flade og mørk tekst (pille), stærk farve til prik og bjælke */
   --s-ikke-fg: #4A4656; --s-ikke-bg: #ECEAF1;
@@ -58,6 +65,7 @@
   --s-faer-fg: #13703A; --s-faer-bg: #E3F4E8;
   --s-ukendt-fg: #713F12; --s-ukendt-bg: #FEF3C7;
   /* Projektfarver (bogstavmærke med hvid tekst, bjælker) */
+  --on-pc: #FFFFFF;          /* tekst på projektfarve (bogstavmærket) */
   --pc-violet: #7C3AED; --pc-rose: #BE185D; --pc-blue: #2563EB; --pc-teal: #0F766E;
   --pc-amber: #B45309; --pc-green: #15803D; --pc-slate: #475569; --pc-berry: #9F1239; --pc-ink: #0F0E13;
   --surface: #FFFFFF;
@@ -87,6 +95,10 @@
   --sidebar-hover: rgba(244,242,248,0.06);
   --sidebar-active: rgba(214,206,236,0.13);
   --sidebar-icon: #C9C3D8;
+  --sidebar-text: #DCD7E6;   /* menupunkter: en tak dæmpet, så teksten vejer som ikonerne */
+  --sidebar-strong: #FFFFFF; /* valgt og hover */
+  --sidebar-badge-bg: #D6CEEC; --sidebar-badge-fg: #1D1A26; /* tal på den foldede ikonbjælke */
+  --sidebar-scroll: rgba(214,206,236,0.24); --sidebar-scroll-hover: rgba(214,206,236,0.40);
   --st-ikke-startet: #B9B4C6;
   --st-i-gang: #7C3AED;
   --st-blokeret: #B42318;
@@ -309,7 +321,7 @@ h1:focus, h1:focus-visible { outline: none; }
 .btn.primary.ghost[data-act="save"] { display: none; }
 .pacts { margin-left: auto; display: flex; gap: var(--s-2); align-items: center; flex: 0 0 auto; }
 
-/* En sektion er en vandret linje i fuld bredde med plus-mærker, ikke et kort */
+/* Kort: hvid flade med blød skygge på den tonede side (M17) */
 section { scroll-margin-top: 62px; }
 .card { position: relative; margin: 0 0 var(--s-4); padding: 22px 24px; background: var(--surface);
         border: 1px solid var(--card-edge); border-radius: var(--r-box); box-shadow: var(--sh-card); }
@@ -574,7 +586,7 @@ textarea { resize: vertical; line-height: 1.45; }
 .col-head .dot { width: 8px; height: 8px; border-radius: 50%; }
 .col-head .cnt { margin-left: auto; color: var(--muted); }
 /* Et kort på tavlen er en ting, man flytter rundt med, så det har en ramme. Statusfarven står i venstre kant. */
-.tcard { background: var(--surface); border: 1px solid var(--card-edge); box-shadow: 0 1px 2px rgba(15,14,19,.06);
+.tcard { background: var(--surface); border: 1px solid var(--card-edge); box-shadow: var(--sh-tcard);
          border-radius: var(--r-field); padding: 10px 12px; margin-bottom: var(--s-2); cursor: pointer; }
 .tcard:hover { border-color: var(--plus); }
 .tcard:active { background: var(--hover); }
@@ -1073,7 +1085,7 @@ dialog { color: var(--ink); }
 
 /* Projektmærke: farvet firkant med forbogstav */
 .pbadge { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; flex: 0 0 auto;
-          font-size: var(--fs-micro); font-weight: 700; color: #FFFFFF; background: var(--pc-slate); line-height: 1; }
+          font-size: var(--fs-micro); font-weight: 700; color: var(--on-pc); background: var(--pc-slate); line-height: 1; }
 .pbadge.sm { width: 18px; height: 18px; border-radius: 5px; }
 .pbadge.lg { width: 40px; height: 40px; border-radius: 12px; font-size: var(--fs-h2); }
 .pc-violet { background: var(--pc-violet); } .pc-rose { background: var(--pc-rose); } .pc-blue { background: var(--pc-blue); }
@@ -1091,7 +1103,7 @@ dialog { color: var(--ink); }
 .stats { display: grid; grid-template-rows: repeat(3, auto); gap: var(--s-4); }
 .stat { margin: 0; padding: 16px 18px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; }
 .stat-k { grid-column: 1 / -1; font-size: var(--fs-small); font-weight: 600; color: var(--muted); }
-.stat-v { font-size: 28px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.15; }
+.stat-v { font-size: var(--fs-stat); font-weight: 650; letter-spacing: -0.03em; line-height: 1.15; }
 .stat-v.crit { color: var(--danger-ink); }
 .stat-s { grid-column: 1 / -1; font-size: var(--fs-small); color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stat-s b { color: var(--ink); }
@@ -1269,14 +1281,14 @@ button.stat:hover { border-color: var(--control-border); }
 
 /* Dæmpet lilla-grå (Kaspers valg): valgt punkt er en rolig, lys flade uden farvet kant */
 .sidebar { transition: width .22s cubic-bezier(.2,.7,.2,1), flex-basis .22s cubic-bezier(.2,.7,.2,1); overflow-x: hidden; }
-.proj[aria-current="true"] { background: var(--sidebar-active); color: #FFFFFF; }
-.nsec.open > .nsec-main { color: #FFFFFF; }
+.proj[aria-current="true"] { background: var(--sidebar-active); color: var(--sidebar-strong); }
+.nsec.open > .nsec-main { color: var(--sidebar-strong); }
 
 /* Ikoner ved hovedpunkterne */
 .nico { position: relative; display: grid; place-items: center; width: 22px; height: 22px; flex: 0 0 22px; color: var(--sidebar-icon); }
 .nico .i { width: 19px; height: 19px; vertical-align: 0; }
 .nico .otto-mark { width: 22px; height: 22px; margin: 0; }
-.proj[aria-current="true"] .nico, .nsec.open > .nsec-main .nico { color: #FFFFFF; }
+.proj[aria-current="true"] .nico, .nsec.open > .nsec-main .nico { color: var(--sidebar-strong); }
 .nico .dot { position: absolute; right: -3px; top: -2px; width: 8px; height: 8px; border-radius: 50%; margin: 0; box-shadow: 0 0 0 2px var(--sidebar-bg); }
 .proj .nodot { width: 22px; flex-basis: 22px; }
 .nsec-body { margin-left: 21px; }
@@ -1285,12 +1297,12 @@ button.stat:hover { border-color: var(--control-border); }
    ikonet. Det valgte punkt vises med fladen, ikke med fed. */
 .proj { font-size: var(--fs-nav); font-weight: 400; gap: 12px; min-height: 36px; padding: 7px 12px; letter-spacing: 0.005em; }
 .sidebar { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-.proj { color: #DCD7E6; }   /* lys tekst på mørkt ser federe ud: en tak dæmpet, så den vejer som ikonerne */
-.proj:hover { color: #FFFFFF; }
+.proj { color: var(--sidebar-text); }   /* lys tekst på mørkt ser federe ud: en tak dæmpet, så den vejer som ikonerne */
+.proj:hover { color: var(--sidebar-strong); }
 .proj[aria-current="true"], .proj.sub[aria-current="true"] { font-weight: 500; }
 .proj.sub { font-size: var(--fs-nav); min-height: 32px; padding-top: 5px; padding-bottom: 5px; color: var(--sidebar-icon); }
-.proj.sub:hover, .proj.sub[aria-current="true"] { color: #FFFFFF; }
-.proj .pcount { font-size: 12px; font-weight: 400; }
+.proj.sub:hover, .proj.sub[aria-current="true"] { color: var(--sidebar-strong); }
+.proj .pcount { font-size: var(--fs-count); font-weight: 400; }
 .nico { width: 20px; height: 20px; flex-basis: 20px; }
 .nico .i { width: 18px; height: 18px; stroke-width: 1.6; }
 .nico .otto-mark { width: 20px; height: 20px; }
@@ -1314,8 +1326,8 @@ button.stat:hover { border-color: var(--control-border); }
   .nav-mini .proj { width: 52px; margin: 2px 12px; padding: 0; min-height: 44px; justify-content: center; gap: 0; position: relative; }
   .nav-mini .proj .pname { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .nav-mini .proj .pcount { position: absolute; right: 3px; top: 3px; margin: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
-                            display: grid; place-items: center; font-size: var(--fs-micro); font-weight: 700; background: #D6CEEC; color: #1D1A26; }
-  .nav-mini .proj .pcount.alert { background: var(--st-blokeret); color: #FFFFFF; }
+                            display: grid; place-items: center; font-size: var(--fs-micro); font-weight: 700; background: var(--sidebar-badge-bg); color: var(--sidebar-badge-fg); }
+  .nav-mini .proj .pcount.alert { background: var(--st-blokeret); color: var(--sidebar-strong); }
   .nav-mini .nsec-body { display: none; }
   .nav-mini #navtop { margin-bottom: var(--s-3); }
   .nav-mini .sidebar-foot { padding: var(--s-3) 0 0; display: grid; justify-items: center; }
@@ -1328,11 +1340,11 @@ button.stat:hover { border-color: var(--control-border); }
 
 /* Rullebjælker: tynde og afrundede. Lyse i sidebaren, tonede på siden */
 * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
-.sidebar { scrollbar-color: rgba(214,206,236,0.24) transparent; }
+.sidebar { scrollbar-color: var(--sidebar-scroll) transparent; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }
 ::-webkit-scrollbar-thumb:hover { background-color: var(--control-border); }
-.sidebar::-webkit-scrollbar-thumb { background-color: rgba(214,206,236,0.24); }
-.sidebar::-webkit-scrollbar-thumb:hover { background-color: rgba(214,206,236,0.40); }
+.sidebar::-webkit-scrollbar-thumb { background-color: var(--sidebar-scroll); }
+.sidebar::-webkit-scrollbar-thumb:hover { background-color: var(--sidebar-scroll-hover); }
 ::-webkit-scrollbar-corner { background: transparent; }

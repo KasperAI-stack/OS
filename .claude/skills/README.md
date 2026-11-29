@@ -41,6 +41,8 @@ None of these exist yet — add them here as real workflows settle.
 
 - `ui-design/` — design og byg flot, brugbar UI (HeyOtto Tasks, Hey Otto, landingssider). Tre lag: opbygning (uddrag af `ui-ux-pro-max`), flot design (principper fra referencebiblioteket `reference/design/`) og et tjek for AI slop (fra `detect-slop-ui` og `frontend-design`). Læser altid `references/smag-og-laeringer.md` med Kaspers feedback først.
 
+- `heyotto-tasks-design/` — arbejdsgangen for hver ny feature i HeyOtto Tasks: byg af komponenterne i `dashboard/DESIGN.md`, kør designtesten (`test/design.test.mts`), skærmbilleder og a11y, og opdatér kataloget. Store nye retninger går videre til `ui-design`.
+
 ## Third-party skills
 
 - `detect-slop-ui/` — audits screenshots, live sites or frontend code for generic "AI slop" UI tropes and recommends or implements product-specific fixes. From [who/skills](https://github.com/who/skills/tree/main/.claude/skills/detect-slop-ui), MIT. Copied 2026-11-07 from the user-level copy (`~/.claude/skills/detect-slop-ui`, the one installed for Studio), unchanged. To update: re-copy from upstream.

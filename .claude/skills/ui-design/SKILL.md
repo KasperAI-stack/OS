@@ -18,7 +18,7 @@ Tre lag, i den rækkefølge:
 ### 1. Brief
 
 - Hvad er siden til, hvem bruger den, og hvad er den ene handling? Brug produktets egne ord og rigtige data, ikke pladsholdere.
-- Hvad findes allerede: brand (`brand/`), tokens, komponenter? Byg videre, start ikke forfra.
+- Hvad findes allerede: brand (`brand/`), tokens, komponenter? Byg videre, start ikke forfra. For HeyOtto Tasks står det hele i `dashboard/DESIGN.md`.
 - Hvis Kasper har sendt eksempler, så beskriv kort, hvad du ser i dem (dybde, farve, struktur), og bekræft, at det er det, han mener.
 
 ### 2. Referencer
@@ -54,6 +54,7 @@ Byg én til tre nøglesider som mockup med rigtige data, i lyst og mørkt tema, 
 ### 6. Kontrol
 
 - Skærmbilleder i lyst og mørkt tema, 1440 og 390 px, set med Read. Sammenlign med referencerne: er det lige så gennemarbejdet?
+- HeyOtto Tasks: `npm test` (designreglerne i `test/design.test.mts`), og skriv nye komponenter, tokens og mønstre ind i `dashboard/DESIGN.md`, så næste feature kan bygge på dem.
 - Tilgængelighed: `npm run a11y` (HeyOtto Tasks) eller tilsvarende. Kontrast på alle farvede piller i begge temaer.
 - Gennemgå tjeklisten i `ingen-ai-slop.md`, inkl. punktet om at have ryddet for meget.
 - Rapportér ærligt: hvad er set, hvad er testet, og hvad er ikke.

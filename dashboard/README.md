@@ -431,7 +431,7 @@ Kan data slet ikke tegnes eller hentes, vises fejlen i stedet for en hvid skærm
 
 ## Design
 
-Farver, skrift og former følger Hey Otto-designsystemet — se [`brand/hey-otto/guidelines.md`](../brand/hey-otto/guidelines.md). Alle farver, skriftstørrelser og afstande ligger som CSS-variabler øverst i `dashboard/app.css`, så et skift er ét sted. Stilarket er ordnet pr. komponent.
+Appens designsystem står i [`DESIGN.md`](DESIGN.md): tokens, komponentkatalog, mønstre og en tjekliste for nye features. Reglerne testes af `test/design.test.mts` (en del af `npm test`, også før deploy). Brandet bag er [`brand/hey-otto/guidelines.md`](../brand/hey-otto/guidelines.md). Alle farver, skriftstørrelser og afstande ligger som CSS-variabler øverst i `dashboard/app.css`, så et skift er ét sted. Stilarket er ordnet pr. komponent.
 
 - **Skrift:** Geist til alt, også de små etiketter, som står i almindelige store og små bogstaver. Geist Mono bruges kun til kode og nøgler. Typeskalaen har seks trin (`--fs-display` 56, `--fs-h1` 32, `--fs-h2` 20, `--fs-body` 15, `--fs-small` 13, `--fs-micro` 11 kun i grafik), afstandsskalaen `--s-1`…`--s-6` = 4, 8, 12, 16, 24, 40 px. Begge hentes fra Google Fonts; uden net falder siden tilbage til Helvetica Neue / Arial, og intet layout afhænger af en bestemt fonts mål.
 - **Farver:** sort, grå og hvid. Der er ingen gradienter og ingen lilla flader i appen. Den primære farve er blæk (Onyx i lyst tema, Tåge i mørkt), og knapper, valgte faner, kurver og „i dag“-linjen står i den. Lilla findes kun i Otto selv og i fokusringen ved tastaturnavigation (`--focus`: violet i lyst tema, rosé i mørkt og i sidebaren, 2 px).
